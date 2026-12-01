@@ -1977,7 +1977,7 @@
                     return [
                       esc(e.name),
                       esc(e.subject),
-                      e.term || "Final Term",
+                      tm(e),
                       e.date,
                       e.total,
                       e.pass,
@@ -2002,10 +2002,9 @@
               k: "term",
               l: "Term",
               t: "select",
-              o: [
-                ["Previous Term", "Previous Term"],
-                ["Final Term", "Final Term"],
-              ],
+              o: ["First Term", "Mid Term", "Second Term", "Final Term"].map(
+                (x) => [x, x]
+              ),
               d: "Final Term",
             },
             { k: "date", l: "Exam date", t: "date", d: today(), r: 1 },
@@ -2119,24 +2118,26 @@
           rate: k.length ? (p / k.length) * 100 : 0,
         };
       };
+      const TERMS = ["First Term", "Mid Term", "Second Term", "Final Term"],
+        tm = (e) =>
+          e.term == "Previous Term"
+            ? "First Term"
+            : TERMS.includes(e.term)
+            ? e.term
+            : "Final Term";
       const prevEx = (e) => {
         const sb = (x) =>
-          x.id != e.id && x.subject.toLowerCase() == e.subject.toLowerCase();
-        if ((e.term || "Final Term") == "Final Term") {
-          const t = db.exams
-            .filter((x) => sb(x) && x.term == "Previous Term")
-            .sort((a, b) => (b.date > a.date ? 1 : -1))[0];
-          if (t) return t;
-        }
-        return db.exams
-          .filter(
-            (x) =>
-              (sb(x) &&
-                x.date < e.date &&
-                (x.term || "Final Term") != (e.term || "Final Term")) ||
-              (sb(x) && x.date < e.date && !e.term)
-          )
-          .sort((a, b) => (b.date > a.date ? 1 : -1))[0];
+            x.id != e.id && x.subject.toLowerCase() == e.subject.toLowerCase(),
+          ti = (x) => TERMS.indexOf(tm(x)),
+          c = db.exams
+            .filter((x) => sb(x) && ti(x) < ti(e))
+            .sort((a, b) => ti(b) - ti(a) || (b.date > a.date ? 1 : -1));
+        return (
+          c[0] ||
+          db.exams
+            .filter((x) => sb(x) && ti(x) == ti(e) && x.date < e.date)
+            .sort((a, b) => (b.date > a.date ? 1 : -1))[0]
+        );
       };
       const dl = (d, u) =>
         d == null
@@ -2201,34 +2202,32 @@
           )}</div>`;
         const s = stu(Q.rcs) || db.students[0],
           t = db.set,
-          by = (T) =>
-            db.exams
-              .filter(
-                (e) =>
-                  (e.term || "Final Term") == T && e.marks[s.id] !== undefined
-              )
-              .sort((a, b) => a.subject.localeCompare(b.subject)),
-          P = by("Previous Term"),
-          F = by("Final Term");
-        if (!P.length && !F.length)
+          ex = db.exams.filter((e) => e.marks[s.id] !== undefined);
+        if (!ex.length)
           return `<div class="card">${empty(
             "📝",
             "No exam marks entered for " + esc(s.name) + " yet."
           )}</div>`;
-        const sm = (ex) => {
-            const ob = ex.reduce((a, e) => a + e.marks[s.id], 0),
-              tt = ex.reduce((a, e) => a + e.total, 0);
+        const PT = TERMS.slice(0, 3).filter((T) => ex.some((e) => tm(e) == T)),
+          F = ex
+            .filter((e) => tm(e) == "Final Term")
+            .sort((a, b) => a.subject.localeCompare(b.subject)),
+          sm = (a) => {
+            const ob = a.reduce((x, e) => x + e.marks[s.id], 0),
+              tt = a.reduce((x, e) => x + e.total, 0);
             return {
               ob,
               tt,
               p: tt ? (ob / tt) * 100 : null,
-              ok: ex.every((e) => e.marks[s.id] >= e.pass),
+              ok: a.every((e) => e.marks[s.id] >= e.pass),
             };
           },
-          sp = sm(P),
-          sf = sm(F),
-          fp = sf.p !== null ? sf.p : sp.p,
-          chg = sf.p !== null && sp.p !== null ? sf.p - sp.p : null,
+          tp = {};
+        PT.forEach((T) => (tp[T] = sm(ex.filter((e) => tm(e) == T))));
+        const sf = sm(F),
+          lp = PT.length ? tp[PT[PT.length - 1]].p : null,
+          chg = sf.p !== null && lp !== null ? sf.p - lp : null,
+          fp = sf.p !== null ? sf.p : lp,
           at = db.att.filter((a) => a.sid == s.id),
           ap = at.length
             ? Math.round(
@@ -2248,55 +2247,96 @@
               : "Needs serious attention and extra practice.",
           rs = (r) =>
             `<b style="color:${r == "Pass" ? "#16a34a" : "#dc2626"}">${r}</b>`,
-          tab = (T, ex, m) =>
-            `<h3 class="th2">${T}</h3>` +
-            (ex.length
-              ? tbl(
+          subs = [
+            ...new Set(
+              ex.filter((e) => PT.includes(tm(e))).map((e) => e.subject)
+            ),
+          ].sort(),
+          cell = (T, sb) => {
+            const g = ex.filter((e) => tm(e) == T && e.subject == sb);
+            if (!g.length) return "–";
+            const m = sm(g);
+            return `<span style="color:${m.ok ? "inherit" : "#dc2626"}">${
+              m.ob
+            }/${m.tt} <small>(${m.p.toFixed(1)}%)</small></span>`;
+          },
+          t1 = PT.length
+            ? tbl(
+                ["Subject", ...PT, "Average %"],
+                subs
+                  .map((sb) => {
+                    const ps = PT.map((T) =>
+                      ex.filter((e) => tm(e) == T && e.subject == sb)
+                    )
+                      .filter((g) => g.length)
+                      .map((g) => sm(g).p);
+                    return [
+                      esc(sb),
+                      ...PT.map((T) => cell(T, sb)),
+                      "<b>" +
+                        (ps.reduce((a, b) => a + b, 0) / ps.length).toFixed(1) +
+                        "%</b>",
+                    ];
+                  })
+                  .concat([
+                    [
+                      "<b>TOTAL</b>",
+                      ...PT.map(
+                        (T) =>
+                          `<b>${tp[T].ob}/${tp[T].tt} (${tp[T].p.toFixed(
+                            1
+                          )}%)</b>`
+                      ),
+                      "",
+                    ],
+                  ])
+              )
+            : `<p style="color:#64748b;margin:0">No First / Mid / Second term records.</p>`,
+          t2 = F.length
+            ? tbl(
+                [
+                  "#",
+                  "Subject",
+                  "Exam",
+                  "Date",
+                  "Full",
+                  "Pass",
+                  "Obtained",
+                  "%",
+                  "Grade",
+                  "Result",
+                ],
+                F.map((e, i) => {
+                  const o = e.marks[s.id],
+                    p = pcn(e, s.id);
+                  return [
+                    i + 1,
+                    esc(e.subject),
+                    esc(e.name),
+                    e.date,
+                    e.total,
+                    e.pass,
+                    "<b>" + o + "</b>",
+                    p.toFixed(1) + "%",
+                    gr(p),
+                    rs(o >= e.pass ? "Pass" : "Fail"),
+                  ];
+                }).concat([
                   [
-                    "#",
-                    "Subject",
-                    "Exam",
-                    "Date",
-                    "Full",
-                    "Pass",
-                    "Obtained",
-                    "%",
-                    "Grade",
-                    "Result",
+                    "",
+                    "<b>TOTAL</b>",
+                    "",
+                    "",
+                    "<b>" + sf.tt + "</b>",
+                    "",
+                    "<b>" + sf.ob + "</b>",
+                    "<b>" + sf.p.toFixed(1) + "%</b>",
+                    "<b>" + gr(sf.p) + "</b>",
+                    rs(sf.ok ? "Pass" : "Fail"),
                   ],
-                  ex
-                    .map((e, i) => {
-                      const o = e.marks[s.id],
-                        p = pcn(e, s.id);
-                      return [
-                        i + 1,
-                        esc(e.subject),
-                        esc(e.name),
-                        e.date,
-                        e.total,
-                        e.pass,
-                        "<b>" + o + "</b>",
-                        p.toFixed(1) + "%",
-                        gr(p),
-                        rs(o >= e.pass ? "Pass" : "Fail"),
-                      ];
-                    })
-                    .concat([
-                      [
-                        "",
-                        "<b>TOTAL</b>",
-                        "",
-                        "",
-                        "<b>" + m.tt + "</b>",
-                        "",
-                        "<b>" + m.ob + "</b>",
-                        "<b>" + m.p.toFixed(1) + "%</b>",
-                        "<b>" + gr(m.p) + "</b>",
-                        rs(m.ok ? "Pass" : "Fail"),
-                      ],
-                    ])
-                )
-              : `<p style="color:#64748b;margin:0">No ${T} records for this student.</p>`);
+                ])
+              )
+            : `<p style="color:#64748b;margin:0">No Final Term records yet.</p>`;
         return `<div class="rx rcd"><div class="hd"><div style="display:flex;gap:12px;align-items:center">${
           t.photo ? `<img src="${t.photo}" alt="">` : '<div class="lg">🎓</div>'
         }<div><h2>${esc(t.center || "Tuition Center")}</h2><small>${esc(
@@ -2320,9 +2360,11 @@ ${
         }</div><div style="text-align:right"><small>Parent / Guardian</small><b>${esc(
           s.guardian || "–"
         )}</b>${s.gphone ? "<br>" + esc(s.gphone) : ""}</div></div>
-${tab("Previous Term", P, sp)}${tab("Final Term", F, sf)}
+<h3 class="th2">Previous Terms (${
+          PT.length ? PT.join(" · ") : "First / Mid / Second"
+        })</h3>${t1}<h3 class="th2">Final Term</h3>${t2}
 <div style="height:14px"></div>${mini([
-          ["Previous Term", sp.p !== null ? sp.p.toFixed(1) + "%" : "–"],
+          ...PT.map((T) => [T, tp[T].p.toFixed(1) + "%"]),
           ["Final Term", sf.p !== null ? sf.p.toFixed(1) + "%" : "–"],
           [
             "Change",
@@ -2415,22 +2457,15 @@ ${mini([
             rows
           )}</div>`;
         };
-        return ["Previous Term", "Final Term"]
-          .map((T) => {
-            const g = l.filter((e) => (e.term || "Final Term") == T);
-            return (
-              `<h3 class="th">${T} <small style="color:var(--m);font-weight:400">· ${
+        return TERMS.map((T) => {
+          const g = l.filter((e) => tm(e) == T);
+          return g.length
+            ? `<h3 class="th">${T} <small style="color:var(--m);font-weight:400">· ${
                 g.length
               } exam${g.length == 1 ? "" : "s"}</small></h3>` +
-              (g.length
-                ? g.map(one).join("")
-                : `<div class="card">${empty(
-                    "📭",
-                    "No " + T + " exams yet."
-                  )}</div>`)
-            );
-          })
-          .join("");
+                g.map(one).join("")
+            : "";
+        }).join("");
       }
       function resCmp() {
         const L = [...db.exams].sort((a, b) => (a.date > b.date ? 1 : -1));
