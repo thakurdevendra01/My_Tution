@@ -787,6 +787,23 @@
       .bot {
         box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.08);
       }
+      .rx .mini div {
+        background: #eff6ff;
+      }
+      .rx .mini small {
+        color: #475569;
+      }
+      .rx .mini b {
+        color: #1e3a8a;
+      }
+      .rx.rcd {
+        margin-bottom: 16px;
+      }
+      @media print {
+        .rx {
+          border: 0;
+        }
+      }
     </style>
   </head>
   <body>
@@ -1266,7 +1283,7 @@
                 n[0]
               }')"><span>${n[2]}</span>${n[1]}</a>`
           ).join("");
-        $("#bot").innerHTML = [0, 1, 2, 4, 10]
+        $("#bot").innerHTML = [0, 1, 2, 4, 6]
           .map(
             (i) =>
               `<a class="${NAV[i][0] == page ? "on" : ""}" onclick="go('${
@@ -2108,16 +2125,14 @@
           .join("")}</div>`;
       V.res = () => {
         const subs = [...new Set(db.exams.map((e) => e.subject))],
-          c = Q.rv == "c";
-        return (
-          `<h2>Results</h2><div class="bar"><button class="btn ${
-            c ? "g" : ""
-          }" onclick="Q.rv='r';render()">Results</button><button class="btn ${
-            c ? "" : "g"
-          }" onclick="Q.rv='c';render()">Compare</button><span class="sp"></span>${
-            c
-              ? ""
-              : `<select onchange="Q.rsub=this.value;render()"><option value="">All subjects</option>${subs
+          m = Q.rv || "r",
+          bt = (k, l) =>
+            `<button class="btn ${
+              m == k ? "" : "g"
+            }" onclick="Q.rv='${k}';render()">${l}</button>`,
+          sel =
+            m == "r"
+              ? `<select onchange="Q.rsub=this.value;render()"><option value="">All subjects</option>${subs
                   .map(
                     (x) =>
                       `<option ${Q.rsub == x ? "selected" : ""}>${esc(
@@ -2125,10 +2140,150 @@
                       )}</option>`
                   )
                   .join("")}</select>`
-          }<button class="btn g" onclick="print()">Print</button></div>` +
-          (c ? resCmp() : resCards())
+              : m == "k"
+              ? `<select onchange="Q.rcs=this.value;render()">${sopt()
+                  .map(
+                    (o) =>
+                      `<option value="${o[0]}" ${
+                        Q.rcs == o[0] ? "selected" : ""
+                      }>${esc(o[1])}</option>`
+                  )
+                  .join("")}</select>`
+              : "";
+        return (
+          `<h2 class="noprint">Results</h2><div class="bar noprint">${bt(
+            "r",
+            "Exam Results"
+          )}${bt("k", "Report Card")}${bt(
+            "c",
+            "Compare"
+          )}<span class="sp"></span>${sel}<button class="btn g" onclick="print()">Print</button></div>` +
+          (m == "c" ? resCmp() : m == "k" ? resCard() : resCards())
         );
       };
+      function resCard() {
+        if (!db.students.length)
+          return `<div class="card">${empty(
+            "🎓",
+            "Add students first."
+          )}</div>`;
+        const s = stu(Q.rcs) || db.students[0],
+          t = db.set,
+          ex = db.exams
+            .filter((e) => e.marks[s.id] !== undefined)
+            .sort((a, b) => (a.date > b.date ? 1 : -1));
+        if (!ex.length)
+          return `<div class="card">${empty(
+            "📝",
+            "No exam marks entered for " + esc(s.name) + " yet."
+          )}</div>`;
+        const ob = ex.reduce((a, e) => a + e.marks[s.id], 0),
+          tt = ex.reduce((a, e) => a + e.total, 0),
+          op = (ob / tt) * 100,
+          allp = ex.every((e) => e.marks[s.id] >= e.pass),
+          at = db.att.filter((a) => a.sid == s.id),
+          ap = at.length
+            ? Math.round(
+                (at.filter((a) => a.st == "P").length / at.length) * 100
+              ) + "%"
+            : "–",
+          tr =
+            ex.length > 1
+              ? pcn(ex[ex.length - 1], s.id) - pcn(ex[0], s.id)
+              : null,
+          col = allp ? "#16a34a" : "#dc2626",
+          rm =
+            op >= 90
+              ? "Outstanding performance. Keep it up!"
+              : op >= 75
+              ? "Very good result. Keep working hard."
+              : op >= 60
+              ? "Good effort. Regular practice will improve results."
+              : op >= 40
+              ? "Satisfactory. Needs more focus and practice."
+              : "Needs serious attention and extra practice.",
+          rs = (r) =>
+            `<b style="color:${r == "Pass" ? "#16a34a" : "#dc2626"}">${r}</b>`;
+        const rows = ex.map((e, i) => {
+          const o = e.marks[s.id],
+            p = pcn(e, s.id);
+          return [
+            i + 1,
+            esc(e.name),
+            esc(e.subject),
+            e.date,
+            e.total,
+            e.pass,
+            "<b>" + o + "</b>",
+            p.toFixed(1) + "%",
+            gr(p),
+            rs(o >= e.pass ? "Pass" : "Fail"),
+          ];
+        });
+        rows.push([
+          "",
+          "<b>TOTAL</b>",
+          "",
+          "",
+          "<b>" + tt + "</b>",
+          "",
+          "<b>" + ob + "</b>",
+          "<b>" + op.toFixed(1) + "%</b>",
+          "<b>" + gr(op) + "</b>",
+          rs(allp ? "Pass" : "Fail"),
+        ]);
+        return `<div class="rx rcd"><div class="hd"><div style="display:flex;gap:12px;align-items:center">${
+          t.photo ? `<img src="${t.photo}" alt="">` : '<div class="lg">🎓</div>'
+        }<div><h2>${esc(t.center || "Tuition Center")}</h2><small>${esc(
+          t.name
+        )}${t.phone ? " · " + esc(t.phone) : ""}</small><small>${esc(
+          t.addr
+        )}</small></div></div><div style="text-align:right"><b style="font-size:18px">PROGRESS REPORT CARD</b><small>Issued: ${fd(
+          today()
+        )}</small></div></div>
+<div class="st" style="color:${col};border-color:${col}">${
+          allp ? "PASSED" : "FAILED"
+        }</div>
+<div class="bd"><div class="mt"><div><small>Student</small><b style="font-size:16px">${esc(
+          s.name
+        )}</b><br>ID: ${esc(s.id)} · Class: ${esc(s.grade)}${
+          s.school ? "<br>School: " + esc(s.school) : ""
+        }</div><div style="text-align:right"><small>Parent / Guardian</small><b>${esc(
+          s.guardian || "–"
+        )}</b>${s.gphone ? "<br>" + esc(s.gphone) : ""}</div></div>
+${tbl(
+  [
+    "#",
+    "Exam",
+    "Subject",
+    "Date",
+    "Full",
+    "Pass",
+    "Obtained",
+    "%",
+    "Grade",
+    "Result",
+  ],
+  rows
+)}
+<div style="height:14px"></div>${mini([
+          ["Overall %", op.toFixed(1) + "%"],
+          ["Grade", gr(op)],
+          ["Attendance", ap],
+          [
+            "Progress",
+            tr === null
+              ? "–"
+              : (tr >= 0 ? "▲ " : "▼ ") + Math.abs(tr).toFixed(1) + " pts",
+            "first → latest exam",
+          ],
+        ])}
+<p style="margin:6px 0 0"><small style="color:#64748b">Teacher's remarks</small><br><b>${rm}</b></p>
+<p style="margin:10px 0 0;font-size:12px;color:#64748b">Grading: A+ ≥90 · A ≥80 · B+ ≥70 · B ≥60 · C+ ≥50 · C ≥40 · D below 40</p>
+<div class="sg"><div>Parent / Guardian</div><div>Teacher signature${
+          t.name ? "<br><small>" + esc(t.name) + "</small>" : ""
+        }</div></div></div><div class="ft">Computer-generated report card</div></div>`;
+      }
       function resCards() {
         const l = db.exams
           .filter((e) => !Q.rsub || e.subject == Q.rsub)
