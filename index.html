@@ -1,0 +1,2846 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Tuition Teacher Manager</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+    <style>
+      :root {
+        --p: #2563eb;
+        --bg: #f8fafc;
+        --c: #fff;
+        --t: #0f172a;
+        --m: #64748b;
+        --b: #e2e8f0;
+        --ok: #16a34a;
+        --no: #dc2626;
+        --wn: #d97706;
+      }
+      [data-theme="dark"] {
+        --bg: #0b1220;
+        --c: #162033;
+        --t: #e5e7eb;
+        --m: #94a3b8;
+        --b: #27344d;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+        background: var(--bg);
+        color: var(--t);
+      }
+      button,
+      input,
+      select,
+      textarea {
+        font: inherit;
+        color: inherit;
+      }
+      .side {
+        position: fixed;
+        inset: 0 auto 0 0;
+        width: 230px;
+        background: var(--c);
+        border-right: 1px solid var(--b);
+        padding: 14px 10px;
+        overflow: auto;
+        transition: transform 0.25s;
+        z-index: 20;
+      }
+      .side h1 {
+        font-size: 17px;
+        margin: 4px 8px 14px;
+        color: var(--p);
+      }
+      .side a {
+        display: flex;
+        gap: 10px;
+        padding: 10px 12px;
+        border-radius: 10px;
+        color: var(--m);
+        cursor: pointer;
+        margin-bottom: 2px;
+      }
+      .side a.on,
+      .side a:hover {
+        background: rgba(37, 99, 235, 0.1);
+        color: var(--p);
+      }
+      main {
+        margin-left: 230px;
+        padding: 20px;
+        min-height: 100vh;
+      }
+      .top {
+        display: none;
+      }
+      .bot {
+        display: none;
+      }
+      .card {
+        background: var(--c);
+        border: 1px solid var(--b);
+        border-radius: 14px;
+        padding: 16px;
+        margin-bottom: 16px;
+      }
+      .grid {
+        display: grid;
+        gap: 14px;
+        grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+        margin-bottom: 16px;
+      }
+      .stat {
+        background: var(--c);
+        border: 1px solid var(--b);
+        border-radius: 14px;
+        padding: 14px;
+        border-left: 4px solid var(--p);
+      }
+      .stat small {
+        color: var(--m);
+      }
+      .stat b {
+        display: block;
+        font-size: 22px;
+      }
+      h2 {
+        margin: 0 0 12px;
+        font-size: 19px;
+      }
+      h3 {
+        margin: 0 0 10px;
+        font-size: 16px;
+      }
+      .bar {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        margin-bottom: 14px;
+        align-items: center;
+      }
+      .bar > * {
+        flex: 0 1 auto;
+      }
+      .bar .sp {
+        flex: 1;
+      }
+      .btn {
+        background: var(--p);
+        color: #fff;
+        border: 0;
+        border-radius: 9px;
+        padding: 8px 14px;
+        cursor: pointer;
+        transition: 0.15s;
+      }
+      .btn:hover {
+        filter: brightness(1.1);
+      }
+      .btn.g {
+        background: transparent;
+        color: var(--p);
+        border: 1px solid var(--p);
+      }
+      .btn.r {
+        background: var(--no);
+      }
+      .btn.s {
+        padding: 4px 9px;
+        font-size: 13px;
+      }
+      input,
+      select,
+      textarea {
+        background: var(--c);
+        border: 1px solid var(--b);
+        border-radius: 9px;
+        padding: 8px 10px;
+        width: 100%;
+      }
+      .bar input,
+      .bar select {
+        width: auto;
+      }
+      .tw {
+        overflow-x: auto;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 14px;
+      }
+      th,
+      td {
+        padding: 9px 8px;
+        border-bottom: 1px solid var(--b);
+        text-align: left;
+        white-space: nowrap;
+      }
+      th {
+        color: var(--m);
+        font-weight: 600;
+      }
+      .tag {
+        padding: 2px 9px;
+        border-radius: 99px;
+        font-size: 12px;
+        background: rgba(100, 116, 139, 0.15);
+      }
+      .tag.ok {
+        background: rgba(22, 163, 74, 0.15);
+        color: var(--ok);
+      }
+      .tag.no {
+        background: rgba(220, 38, 38, 0.15);
+        color: var(--no);
+      }
+      .tag.wn {
+        background: rgba(217, 119, 6, 0.15);
+        color: var(--wn);
+      }
+      .empty {
+        text-align: center;
+        color: var(--m);
+        padding: 34px 10px;
+      }
+      .empty big {
+        font-size: 40px;
+        display: block;
+      }
+      .cards {
+        display: grid;
+        gap: 14px;
+        grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+      }
+      .av {
+        width: 48px;
+        height: 48px;
+        border-radius: 50%;
+        background: var(--p);
+        color: #fff;
+        display: grid;
+        place-items: center;
+        font-weight: 700;
+        object-fit: cover;
+        flex: none;
+      }
+      .sc {
+        display: flex;
+        gap: 12px;
+        background: var(--c);
+        border: 1px solid var(--b);
+        border-radius: 14px;
+        padding: 14px;
+        transition: 0.2s;
+      }
+      .sc:hover {
+        box-shadow: 0 6px 18px rgba(37, 99, 235, 0.12);
+        transform: translateY(-2px);
+      }
+      .ov {
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.5);
+        display: none;
+        place-items: center;
+        z-index: 50;
+        padding: 10px;
+      }
+      .ov.on {
+        display: grid;
+      }
+      #mb {
+        background: var(--c);
+        border-radius: 16px;
+        width: min(620px, 100%);
+        max-height: 92vh;
+        overflow: auto;
+        animation: pop 0.2s;
+      }
+      @keyframes pop {
+        from {
+          transform: scale(0.95);
+          opacity: 0;
+        }
+      }
+      .mh {
+        display: flex;
+        justify-content: space-between;
+        padding: 14px 18px;
+        border-bottom: 1px solid var(--b);
+        position: sticky;
+        top: 0;
+        background: var(--c);
+      }
+      .mh button {
+        background: none;
+        border: 0;
+        cursor: pointer;
+        font-size: 18px;
+      }
+      .mc {
+        padding: 18px;
+      }
+      .fg {
+        display: grid;
+        gap: 10px;
+        grid-template-columns: 1fr 1fr;
+      }
+      .fg label {
+        font-size: 13px;
+        color: var(--m);
+      }
+      .fg .w {
+        grid-column: 1/-1;
+      }
+      .chk {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        max-height: 130px;
+        overflow: auto;
+      }
+      .chk label {
+        display: flex;
+        gap: 5px;
+        align-items: center;
+        color: var(--t);
+      }
+      .chk input {
+        width: auto;
+      }
+      #ts {
+        position: fixed;
+        right: 16px;
+        top: 16px;
+        z-index: 99;
+        display: grid;
+        gap: 8px;
+      }
+      .toast {
+        background: var(--ok);
+        color: #fff;
+        padding: 10px 16px;
+        border-radius: 10px;
+        animation: pop 0.2s;
+      }
+      .toast.e {
+        background: var(--no);
+      }
+      .chart {
+        display: flex;
+        gap: 10px;
+        align-items: flex-end;
+        height: 150px;
+      }
+      .chart div {
+        flex: 1;
+        text-align: center;
+        font-size: 12px;
+        color: var(--m);
+      }
+      .chart i {
+        display: block;
+        background: var(--p);
+        border-radius: 6px 6px 0 0;
+        min-height: 2px;
+        transition: height 0.5s;
+      }
+      .rc {
+        border: 2px solid var(--t);
+        padding: 18px;
+        color: #000;
+        background: #fff;
+      }
+      .rc table td {
+        border: 0;
+        padding: 4px;
+      }
+      .seg button {
+        border: 1px solid var(--b);
+        background: var(--c);
+        padding: 5px 10px;
+        cursor: pointer;
+        border-radius: 8px;
+      }
+      .seg button.on.P {
+        background: var(--ok);
+        color: #fff;
+      }
+      .seg button.on.A {
+        background: var(--no);
+        color: #fff;
+      }
+      .seg button.on.L {
+        background: var(--wn);
+        color: #fff;
+      }
+      .bs {
+        display: inline-flex;
+        gap: 4px;
+      }
+      .fg .bs {
+        display: flex;
+      }
+      .bs select {
+        width: auto;
+        flex: 1;
+        min-width: 0;
+        padding: 8px 4px;
+      }
+      .pb {
+        height: 8px;
+        background: var(--b);
+        border-radius: 9px;
+        overflow: hidden;
+        min-width: 70px;
+      }
+      .pb i {
+        display: block;
+        height: 100%;
+        background: var(--p);
+      }
+      .pb.ok i {
+        background: var(--ok);
+      }
+      .rh {
+        display: flex;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-bottom: 12px;
+      }
+      .rh h3 {
+        margin: 0;
+      }
+      .rcard {
+        border-top: 4px solid var(--p);
+      }
+      .mini {
+        display: grid;
+        gap: 10px;
+        grid-template-columns: repeat(auto-fit, minmax(105px, 1fr));
+        margin-bottom: 12px;
+      }
+      .mini div {
+        background: var(--bg);
+        border-radius: 10px;
+        padding: 8px 10px;
+      }
+      .mini small {
+        color: var(--m);
+        display: block;
+      }
+      .mini b {
+        font-size: 18px;
+      }
+      .rx {
+        background: #fff;
+        color: #111;
+        border: 1px solid #cbd5e1;
+        border-radius: 8px;
+        overflow: hidden;
+        position: relative;
+        font-size: 14px;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+      .rx .hd {
+        background: #1e40af;
+        color: #fff;
+        padding: 18px 22px;
+        display: flex;
+        gap: 14px;
+        align-items: center;
+        justify-content: space-between;
+      }
+      .rx .hd h2 {
+        margin: 0;
+        font-size: 20px;
+        color: #fff;
+      }
+      .rx .hd small {
+        opacity: 0.85;
+        display: block;
+      }
+      .rx .hd img,
+      .rx .hd .lg {
+        width: 48px;
+        height: 48px;
+        border-radius: 10px;
+        background: #fff;
+        object-fit: cover;
+        display: grid;
+        place-items: center;
+        font-size: 26px;
+        flex: none;
+      }
+      .rx .bd {
+        padding: 20px 22px;
+      }
+      .rx .mt {
+        display: flex;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 12px;
+        margin-bottom: 16px;
+      }
+      .rx .mt small {
+        color: #64748b;
+        display: block;
+      }
+      .rx table {
+        width: 100%;
+        border-collapse: collapse;
+      }
+      .rx th {
+        background: #eff6ff;
+        color: #1e3a8a;
+        padding: 8px;
+        font-size: 13px;
+      }
+      .rx td {
+        padding: 8px;
+        border-bottom: 1px solid #e2e8f0;
+        white-space: normal;
+      }
+      .rx .n {
+        text-align: right;
+      }
+      .rx .tot td {
+        font-weight: 700;
+        border-top: 2px solid #1e40af;
+        border-bottom: 0;
+      }
+      .rx .st {
+        position: absolute;
+        right: 24px;
+        top: 98px;
+        border: 3px solid;
+        padding: 1px 14px;
+        font-weight: 800;
+        letter-spacing: 2px;
+        transform: rotate(-10deg);
+        opacity: 0.85;
+        background: #fff;
+      }
+      .rx .sg {
+        display: flex;
+        justify-content: space-between;
+        margin-top: 48px;
+      }
+      .rx .sg div {
+        border-top: 1px solid #111;
+        padding-top: 4px;
+        width: 40%;
+        text-align: center;
+        font-size: 13px;
+      }
+      .rx .ft {
+        background: #f1f5f9;
+        text-align: center;
+        padding: 9px;
+        font-size: 12px;
+        color: #64748b;
+      }
+      @media (max-width: 800px) {
+        .side {
+          transform: translateX(-100%);
+        }
+        .side.open {
+          transform: none;
+        }
+        main {
+          margin: 0;
+          padding: 12px 12px 80px;
+        }
+        .top {
+          display: flex;
+          gap: 10px;
+          align-items: center;
+          position: sticky;
+          top: 0;
+          background: var(--c);
+          padding: 10px 12px;
+          border-bottom: 1px solid var(--b);
+          z-index: 15;
+        }
+        .top button {
+          background: none;
+          border: 0;
+          font-size: 22px;
+          color: var(--t);
+        }
+        .bot {
+          display: flex;
+          position: fixed;
+          bottom: 0;
+          left: 0;
+          right: 0;
+          background: var(--c);
+          border-top: 1px solid var(--b);
+          z-index: 15;
+        }
+        .bot a {
+          flex: 1;
+          text-align: center;
+          padding: 8px 0;
+          font-size: 11px;
+          color: var(--m);
+        }
+        .bot a.on {
+          color: var(--p);
+        }
+        .bot a b {
+          display: block;
+          font-size: 18px;
+          font-weight: 400;
+        }
+        .fg {
+          grid-template-columns: 1fr;
+        }
+      }
+      @media print {
+        .side,
+        .top,
+        .bot,
+        .noprint,
+        #ts {
+          display: none !important;
+        }
+        main {
+          margin: 0;
+          padding: 0;
+        }
+        body:not(.pm) .ov {
+          display: none;
+        }
+        body.pm #app {
+          display: none;
+        }
+        body.pm .ov {
+          position: static;
+          display: block;
+          background: none;
+        }
+        .mh {
+          display: none;
+        }
+        #mb {
+          max-height: none;
+          box-shadow: none;
+        }
+        .card {
+          border: 0;
+        }
+      }
+
+      body {
+        background: linear-gradient(180deg, #eef2ff 0, var(--bg) 260px) fixed;
+        letter-spacing: 0.1px;
+      }
+      [data-theme="dark"] body {
+        background: var(--bg);
+      }
+      :root {
+        --bg: #f1f5f9;
+        --sh: 0 1px 2px rgba(15, 23, 42, 0.05),
+          0 6px 20px rgba(15, 23, 42, 0.06);
+      }
+      [data-theme="dark"] {
+        --bg: #0b1220;
+        --sh: 0 6px 20px rgba(0, 0, 0, 0.35);
+      }
+      .side {
+        background: linear-gradient(190deg, #0f172a, #1e3a8a);
+        border: 0;
+        color: #fff;
+      }
+      .side h1 {
+        color: #fff;
+        font-size: 18px;
+        padding: 6px 8px 14px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+      }
+      .side a {
+        color: rgba(255, 255, 255, 0.72);
+        border-radius: 12px;
+      }
+      .side a:hover {
+        background: rgba(255, 255, 255, 0.1);
+        color: #fff;
+      }
+      .side a.on {
+        background: #fff;
+        color: #1e40af;
+        font-weight: 600;
+      }
+      .card,
+      .sc {
+        border-radius: 16px;
+        box-shadow: var(--sh);
+        border-color: transparent;
+      }
+      [data-theme="dark"] .card,
+      [data-theme="dark"] .sc {
+        border-color: var(--b);
+      }
+      .btn {
+        background: linear-gradient(135deg, #2563eb, #4f46e5);
+        box-shadow: 0 3px 10px rgba(37, 99, 235, 0.28);
+        font-weight: 600;
+      }
+      .btn.g {
+        background: transparent;
+        box-shadow: none;
+      }
+      .btn.r {
+        background: linear-gradient(135deg, #dc2626, #e11d48);
+        box-shadow: none;
+      }
+      input:focus,
+      select:focus,
+      textarea:focus {
+        outline: 0;
+        border-color: var(--p);
+        box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.18);
+      }
+      th {
+        font-size: 12px;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+      }
+      tr:hover td {
+        background: rgba(37, 99, 235, 0.04);
+      }
+      h2 {
+        font-size: 22px;
+        font-weight: 700;
+      }
+      .top {
+        background: linear-gradient(135deg, #1e3a8a, #2563eb);
+        color: #fff;
+        border: 0;
+      }
+      .top button {
+        color: #fff;
+      }
+      .hero {
+        background: linear-gradient(135deg, #1e40af, #2563eb 55%, #6366f1);
+        color: #fff;
+        border-radius: 20px;
+        padding: 20px 24px;
+        margin-bottom: 16px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+        flex-wrap: wrap;
+        box-shadow: 0 10px 28px rgba(37, 99, 235, 0.3);
+      }
+      .hero h2 {
+        margin: 2px 0;
+        color: #fff;
+      }
+      .hero small,
+      .hero span {
+        opacity: 0.85;
+      }
+      .stat {
+        display: flex;
+        gap: 12px;
+        align-items: center;
+        border: 0;
+        border-left: 0;
+        box-shadow: var(--sh);
+        border-radius: 16px;
+      }
+      .stat i {
+        font-style: normal;
+        width: 44px;
+        height: 44px;
+        border-radius: 12px;
+        display: grid;
+        place-items: center;
+        font-size: 21px;
+        background: color-mix(in srgb, var(--ac) 14%, transparent);
+        flex: none;
+      }
+      .stat b {
+        color: var(--ac);
+      }
+      .bar .bs {
+        flex: 1 1 230px;
+      }
+      .av {
+        box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.2);
+      }
+      #mb {
+        border-radius: 20px;
+      }
+      .bot {
+        box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.08);
+      }
+    </style>
+  </head>
+  <body>
+    <div id="ts"></div>
+    <div id="app">
+      <header class="top">
+        <button onclick="tg()">☰</button><b id="tt">Dashboard</b>
+      </header>
+      <nav class="side" id="nav"></nav>
+      <nav class="bot" id="bot"></nav>
+      <main id="main"></main>
+    </div>
+    <div class="ov" id="ov"><div id="mb"></div></div>
+    <script>
+      const $ = (s) => document.querySelector(s),
+        uid = () =>
+          Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+      const esc = (s) =>
+        String(s ?? "").replace(
+          /[&<>"]/g,
+          (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])
+        );
+
+      const BSD =
+          "243432221213 334333212122 334432212122 343432221123 243432221213 334333212122 334432212122 343432221123 333433122113 334333212122 334432212122 343432221123 333433122122 334333212122 334432212122 343432221123 333433122122 334333212122 343432212122 343432221213 333433212122 334333212122 343432221122 343432221213 333433212122 334333212122 343432221123 243432221213 334333212122 334342212122 343432221123 243432221213 334333212122 334432212122 343432221123 243433122113 334333212122 334432212122 343432221123 333433122122 334333212122 334432212122 343432221123 333433122122 334333212122 343432212122 343432221123 333433212122 334333212122 343432221122 343432221213 333433212122 334333212122 343432221122 343432221213 334333212122 334342212122 343432221123 243432221213 334333212122 334432212122 343432221123 333433121213 334333212122 334432212122 343432221123 333433122113 334333212122 334432212122 343432221123 333433122122 334333212122 343432212122 343432221123 333433212122 334333212122 343432221122 343432221213 333433212122 334333212122 343432221122 343432221213 334333212122 334333212122 334332221222 343423221222 243432221222 334333212222 234423221222 243432221222 243432221222 334333221222 234432221222 243432221222 334332221222 334333212222 234432212122 343432221222 334333121213 334333211222".split(
+            " "
+          ),
+        BSM = [
+          "Baisakh",
+          "Jestha",
+          "Ashadh",
+          "Shrawan",
+          "Bhadra",
+          "Ashwin",
+          "Kartik",
+          "Mangsir",
+          "Poush",
+          "Magh",
+          "Falgun",
+          "Chaitra",
+        ],
+        BS0 = Date.UTC(1943, 3, 14);
+      const dim = (y, m) => (BSD[y - 2000] ? +BSD[y - 2000][m - 1] + 28 : 30);
+      function toBS(dt) {
+        let n = Math.round(
+          (Date.UTC(dt.getFullYear(), dt.getMonth(), dt.getDate()) - BS0) /
+            864e5
+        );
+        for (let y = 2000; y < 2100; y++) {
+          for (let m = 0; m < 12; m++) {
+            const k = +BSD[y - 2000][m] + 28;
+            if (n < k)
+              return (
+                y +
+                "-" +
+                String(m + 1).padStart(2, "0") +
+                "-" +
+                String(n + 1).padStart(2, "0")
+              );
+            n -= k;
+          }
+        }
+        return "2099-12-30";
+      }
+      const fd = (v) => {
+        const s = String(v || "");
+        return /^\d{4}-\d{2}-\d{2}$/.test(s)
+          ? `${+s.slice(8)} ${BSM[+s.slice(5, 7) - 1]} ${s.slice(0, 4)}`
+          : /^\d{4}-\d{2}$/.test(s)
+          ? `${BSM[+s.slice(5) - 1]} ${s.slice(0, 4)}`
+          : s || "–";
+      };
+      const fc = (c) => (/^\d{4}-\d{2}(-\d{2})?$/.test(c) ? fd(c) : c);
+      const dopts = (y, m, d) =>
+        Array.from(
+          { length: dim(+y, +m) },
+          (_, i) => `<option ${+d == i + 1 ? "selected" : ""}>${i + 1}</option>`
+        ).join("");
+      function bsH(v, mode, cb, name, emp) {
+        let [y, m, d] = String(v || "").split("-");
+        if (!y && !emp) [y, m, d] = today().split("-");
+        y = y || "";
+        m = m || "01";
+        d = d || "01";
+        const yo =
+          (emp ? '<option value="">All</option>' : "") +
+          Array.from({ length: 60 }, (_, i) => 2060 + i)
+            .map((i) => `<option ${i == y ? "selected" : ""}>${i}</option>`)
+            .join("");
+        const mo = BSM.map(
+          (n, i) =>
+            `<option value="${String(i + 1).padStart(2, "0")}" ${
+              +m == i + 1 ? "selected" : ""
+            }>${n}</option>`
+        ).join("");
+        return `<span class="bs" data-cb="${esc(
+          cb || ""
+        )}"><select data-p="y" aria-label="Year">${yo}</select><select data-p="m" aria-label="Month">${mo}</select>${
+          mode == "d"
+            ? `<select data-p="d" aria-label="Day">${dopts(
+                y || 2080,
+                m,
+                d
+              )}</select>`
+            : ""
+        }<input type="hidden" name="${name || ""}" value="${
+          y
+            ? mode == "d"
+              ? y + "-" + m + "-" + String(d).padStart(2, "0")
+              : y + "-" + m
+            : ""
+        }"></span>`;
+      }
+      function bsU(b) {
+        const y = b.querySelector("[data-p=y]").value,
+          m = b.querySelector("[data-p=m]").value,
+          ds = b.querySelector("[data-p=d]");
+        let v = "";
+        if (y) {
+          if (ds) {
+            const d = Math.min(+ds.value || 1, dim(+y, +m));
+            ds.innerHTML = dopts(y, m, d);
+            v = y + "-" + m + "-" + String(d).padStart(2, "0");
+          } else v = y + "-" + m;
+        }
+        b.querySelector("input").value = v;
+        if (b.dataset.cb) new Function("v", b.dataset.cb)(v);
+      }
+      document.addEventListener("change", (e) => {
+        const b = e.target.closest && e.target.closest(".bs");
+        if (b) bsU(b);
+      });
+      function mig(o) {
+        const c = (v) => {
+            if (
+              typeof v == "string" &&
+              /^\d{4}-\d{2}(-\d{2})?$/.test(v) &&
+              +v.slice(0, 4) < 2060
+            ) {
+              const [y, m, d] = (v.length == 7 ? v + "-15" : v)
+                .split("-")
+                .map(Number);
+              return toBS(new Date(y, m - 1, d)).slice(0, v.length);
+            }
+            return v;
+          },
+          w = (x) => {
+            for (const k in x) {
+              const v = x[k];
+              if (v && typeof v == "object") w(v);
+              else x[k] = c(v);
+            }
+          };
+        w(o);
+      }
+      function fixDb() {
+        const old =
+          db.ver !== 2 &&
+          Array.isArray(db.students) &&
+          (db.students.length || (db.fees || []).length);
+        const d = D0();
+        for (const k in d) {
+          if (
+            Array.isArray(d[k])
+              ? !Array.isArray(db[k])
+              : typeof db[k] != typeof d[k]
+          )
+            db[k] = d[k];
+        }
+        db.set = Object.assign(d.set, db.set);
+        if (old) mig(db);
+        db.ver = 2;
+      }
+      function words(n) {
+        n = Math.floor(n);
+        if (!n) return "Zero";
+        const a = [
+            "",
+            "One",
+            "Two",
+            "Three",
+            "Four",
+            "Five",
+            "Six",
+            "Seven",
+            "Eight",
+            "Nine",
+            "Ten",
+            "Eleven",
+            "Twelve",
+            "Thirteen",
+            "Fourteen",
+            "Fifteen",
+            "Sixteen",
+            "Seventeen",
+            "Eighteen",
+            "Nineteen",
+          ],
+          b = [
+            "",
+            "",
+            "Twenty",
+            "Thirty",
+            "Forty",
+            "Fifty",
+            "Sixty",
+            "Seventy",
+            "Eighty",
+            "Ninety",
+          ],
+          t = (x) =>
+            x < 20 ? a[x] : b[(x / 10) | 0] + (x % 10 ? " " + a[x % 10] : ""),
+          h = (x) =>
+            (x > 99
+              ? a[(x / 100) | 0] + " Hundred" + (x % 100 ? " " : "")
+              : "") + (x % 100 ? t(x % 100) : "");
+        const o = [];
+        [
+          [1e7, "Crore"],
+          [1e5, "Lakh"],
+          [1e3, "Thousand"],
+        ].forEach(([v, l]) => {
+          if (n >= v) {
+            o.push(t(Math.floor(n / v)) + " " + l);
+            n %= v;
+          }
+        });
+        if (n) o.push(h(n));
+        return o.join(" ");
+      }
+      const R = (n) =>
+        "Rs. " + (Math.round((+n || 0) * 100) / 100).toLocaleString("en-IN");
+      const D0 = () => ({
+        students: [],
+        fees: [],
+        att: [],
+        routine: [],
+        exams: [],
+        hw: [],
+        inc: [],
+        exp: [],
+        log: [],
+        rc: 0,
+        ver: 2,
+        set: {
+          name: "",
+          center: "My Tuition",
+          phone: "",
+          addr: "",
+          photo: "",
+          theme: "light",
+        },
+      });
+      let db;
+      try {
+        db = JSON.parse(localStorage.getItem("ttm") || "{}");
+        if (!db || typeof db != "object") db = {};
+      } catch (e) {
+        db = {};
+      }
+      fixDb();
+      const save = () => {
+        try {
+          localStorage.setItem("ttm", JSON.stringify(db));
+        } catch (e) {
+          toast("Storage full or blocked", "e");
+        }
+      };
+      const log = (t) => {
+        db.log.unshift({ t, d: new Date().toISOString() });
+        db.log = db.log.slice(0, 40);
+      };
+      const today = () => toBS(new Date());
+      const mon = () => today().slice(0, 7);
+      const DAYS = [
+        "Sunday",
+        "Monday",
+        "Tuesday",
+        "Wednesday",
+        "Thursday",
+        "Friday",
+        "Saturday",
+      ];
+      const sn = (id) =>
+        (db.students.find((s) => s.id == id) || { name: "(deleted)" }).name;
+      const stu = (id) => db.students.find((s) => s.id == id);
+      const act = () => db.students.filter((s) => s.status == "Active");
+      const sopt = (a = db.students) =>
+        a.map((s) => [s.id, s.name + (s.grade ? " (" + s.grade + ")" : "")]);
+      const due = (f) => Math.max(0, f.total - f.disc - f.paid);
+      const fst = (f) =>
+        f.paid <= 0 ? "Unpaid" : due(f) > 0 ? "Partial" : "Paid";
+      const tag = (s) =>
+        `<span class="tag ${
+          {
+            Paid: "ok",
+            Unpaid: "no",
+            Partial: "wn",
+            Active: "ok",
+            Inactive: "no",
+            Pass: "ok",
+            Fail: "no",
+            Completed: "ok",
+            Pending: "no",
+            Assigned: "wn",
+          }[s] || ""
+        }">${s}</span>`;
+      function toast(m, e) {
+        const t = document.createElement("div");
+        t.className = "toast" + (e ? " e" : "");
+        t.textContent = m;
+        $("#ts").append(t);
+        setTimeout(() => t.remove(), 2600);
+      }
+      const closeM = () => $("#ov").classList.remove("on");
+      $("#ov").onclick = (e) => {
+        if (e.target.id == "ov") closeM();
+      };
+      function modal(t, b) {
+        $(
+          "#mb"
+        ).innerHTML = `<div class="mh"><b>${t}</b><button onclick="closeM()" aria-label="Close">✕</button></div><div class="mc">${b}</div>`;
+        $("#ov").classList.add("on");
+      }
+      function ask(msg, cb) {
+        modal(
+          "Please confirm",
+          `<p>${msg}</p><div class="bar"><button class="btn r" id="yes">Delete</button><button class="btn g" onclick="closeM()">Cancel</button></div>`
+        );
+        $("#yes").onclick = () => {
+          closeM();
+          cb();
+        };
+      }
+      const empty = (i, t) => `<div class="empty"><big>${i}</big>${t}</div>`;
+      function tbl(h, rows, e) {
+        return rows.length
+          ? `<div class="tw"><table><tr>${h
+              .map((x) => `<th>${x}</th>`)
+              .join("")}</tr>${rows
+              .map(
+                (r) => `<tr>${r.map((c) => `<td>${fc(c)}</td>`).join("")}</tr>`
+              )
+              .join("")}</table></div>`
+          : empty("📭", e || "Nothing here yet.");
+      }
+      const ab = (ed, del) =>
+        `<button class="btn s g" onclick="${ed}">Edit</button> <button class="btn s r" onclick="${del}">Delete</button>`;
+      function shrink(file, cb) {
+        const r = new FileReader();
+        r.onload = () => {
+          const i = new Image();
+          i.onload = () => {
+            const c = document.createElement("canvas"),
+              s = Math.min(1, 240 / Math.max(i.width, i.height));
+            c.width = i.width * s;
+            c.height = i.height * s;
+            c.getContext("2d").drawImage(i, 0, 0, c.width, c.height);
+            cb(c.toDataURL("image/jpeg", 0.8));
+          };
+          i.onerror = () => cb("");
+          i.src = r.result;
+        };
+        r.readAsDataURL(file);
+      }
+      function form(title, fs, v, cb, extra) {
+        v = v || {};
+        const body = fs
+          .map((f) => {
+            const x = v[f.k] ?? f.d ?? "";
+            let i;
+            if (f.t == "select")
+              i = `<select name="${f.k}">${f.o
+                .map(
+                  (o) =>
+                    `<option value="${esc(o[0])}" ${
+                      o[0] == x ? "selected" : ""
+                    }>${esc(o[1])}</option>`
+                )
+                .join("")}</select>`;
+            else if (f.t == "textarea")
+              i = `<textarea name="${f.k}" rows="2">${esc(x)}</textarea>`;
+            else if (f.t == "date" || f.t == "month")
+              i = bsH(x, f.t == "date" ? "d" : "m", "", f.k);
+            else if (f.t == "file")
+              i = `<input type="file" name="${f.k}" accept="image/*">`;
+            else if (f.t == "checks")
+              i = `<div class="chk">${
+                f.o
+                  .map(
+                    (o) =>
+                      `<label><input type="checkbox" name="${f.k}" value="${
+                        o[0]
+                      }" ${(x || []).includes(o[0]) ? "checked" : ""}>${esc(
+                        o[1]
+                      )}</label>`
+                  )
+                  .join("") || "<i>Add students first</i>"
+              }</div>`;
+            else
+              i = `<input name="${f.k}" type="${f.t || "text"}" value="${esc(
+                x
+              )}" ${f.t == "number" ? 'min="0" step="any"' : ""} ${
+                f.r ? "required" : ""
+              }>`;
+            return `<div class="${f.w ? "w" : ""}"><label>${f.l}${
+              f.r ? " *" : ""
+            }</label>${i}</div>`;
+          })
+          .join("");
+        modal(
+          title,
+          `<form id="fm"><div class="fg">${body}</div><div class="bar" style="margin:16px 0 0"><button class="btn">Save</button><button type="button" class="btn g" onclick="closeM()">Cancel</button></div></form>`
+        );
+        const fm = $("#fm");
+        if (extra) extra(fm);
+        fm.onsubmit = (e) => {
+          e.preventDefault();
+          const o = {};
+          let pend = 0;
+          fs.forEach((f) => {
+            if (f.t == "checks")
+              o[f.k] = [...fm.querySelectorAll(`[name=${f.k}]:checked`)].map(
+                (c) => c.value
+              );
+            else if (f.t == "file") {
+              o[f.k] = v[f.k] || "";
+              const fl = fm[f.k].files[0];
+              if (fl) {
+                pend++;
+                shrink(fl, (d) => {
+                  o[f.k] = d;
+                  if (!--pend) fin();
+                });
+              }
+            } else {
+              let z = fm[f.k].value.trim();
+              o[f.k] = f.t == "number" ? +z || 0 : z;
+            }
+          });
+          function fin() {
+            cb(o);
+          }
+          if (!pend) fin();
+        };
+      }
+      // ---------- navigation
+      const NAV = [
+        ["dash", "Dashboard", "🏠"],
+        ["stu", "Students", "🎓"],
+        ["att", "Attendance", "✅"],
+        ["rou", "Class Routine", "🕒"],
+        ["fee", "Fees", "💰"],
+        ["exam", "Exams & Marks", "📝"],
+        ["res", "Results", "🏆"],
+        ["hw", "Homework", "📚"],
+        ["fin", "Income & Expenses", "📊"],
+        ["rep", "Reports", "📄"],
+        ["set", "Settings", "⚙️"],
+      ];
+      let page = "dash",
+        Q = {};
+      function go(p) {
+        page = p;
+        $("#nav").classList.remove("open");
+        render();
+        scrollTo(0, 0);
+      }
+      const tg = () => $("#nav").classList.toggle("open");
+      function render() {
+        document.documentElement.dataset.theme = db.set.theme;
+        $("#nav").innerHTML =
+          `<h1>🎓 ${esc(db.set.center || "Tuition Manager")}</h1>` +
+          NAV.map(
+            (n) =>
+              `<a class="${n[0] == page ? "on" : ""}" onclick="go('${
+                n[0]
+              }')"><span>${n[2]}</span>${n[1]}</a>`
+          ).join("");
+        $("#bot").innerHTML = [0, 1, 2, 4, 10]
+          .map(
+            (i) =>
+              `<a class="${NAV[i][0] == page ? "on" : ""}" onclick="go('${
+                NAV[i][0]
+              }')"><b>${NAV[i][2]}</b>${NAV[i][1].split(" ")[0]}</a>`
+          )
+          .join("");
+        $("#tt").textContent = NAV.find((n) => n[0] == page)[1];
+        $("#main").innerHTML = V[page]();
+        if (P[page]) P[page]();
+      }
+      const V = {},
+        P = {};
+      // ---------- finance helpers
+      const incItems = () => [
+        ...db.fees
+          .filter((f) => f.paid > 0)
+          .map((f) => ({
+            id: f.id,
+            d: f.date,
+            a: f.paid,
+            t: "Tuition fee",
+            n: sn(f.sid) + " – " + f.month,
+            m: f.method,
+            fee: 1,
+          })),
+        ...db.inc.map((i) => ({
+          id: i.id,
+          d: i.date,
+          a: i.amt,
+          t: i.type,
+          n: i.desc,
+          m: i.method,
+        })),
+      ];
+      const inM = (m, a = incItems()) =>
+        a.filter((x) => (x.d || "").startsWith(m)).reduce((s, x) => s + x.a, 0);
+      const expM = (m) =>
+        db.exp
+          .filter((x) => x.date.startsWith(m))
+          .reduce((s, x) => s + x.amt, 0);
+      const pend = () => db.fees.reduce((s, f) => s + due(f), 0);
+      // ---------- dashboard
+      V.dash = () => {
+        const m = mon(),
+          inc = inM(m),
+          ex = expM(m),
+          dw = new Date().getDay();
+        const tc = db.routine
+          .filter((r) => r.day == dw)
+          .sort((a, b) => (a.start > b.start ? 1 : -1));
+        const st = [
+          ["Total Students", db.students.length],
+          ["Active Students", act().length],
+          ["Today's Classes", tc.length],
+          ["Monthly Income", R(inc)],
+          ["Pending Fees", R(pend())],
+          ["Total Expenses", R(ex)],
+          ["Net Profit", R(inc - ex)],
+        ];
+        let [by, bm] = m.split("-").map(Number);
+        const months = [...Array(6)].map((_, i) => {
+          let k = bm - 1 - (5 - i),
+            yy = by;
+          while (k < 0) {
+            k += 12;
+            yy--;
+          }
+          return yy + "-" + String(k + 1).padStart(2, "0");
+        });
+        const vals = months.map((x) => inM(x)),
+          mx = Math.max(...vals, 1);
+        const rf = [...db.fees]
+          .filter((f) => f.paid > 0)
+          .sort((a, b) => (b.date > a.date ? 1 : -1))
+          .slice(0, 5);
+        return `<div class="hero"><div><small>Namaste 🙏</small><h2>${esc(
+          db.set.name || "Teacher"
+        )}</h2><span>${DAYS[dw]}, ${fd(
+          today()
+        )}</span></div><div style="text-align:right"><small>Net profit this month</small><h2>${R(
+          inc - ex
+        )}</h2></div></div><div class="grid">${st
+          .map(
+            (s, i) =>
+              `<div class="stat" style="--ac:${
+                [
+                  "#2563EB",
+                  "#16a34a",
+                  "#7c3aed",
+                  "#0891b2",
+                  "#d97706",
+                  "#dc2626",
+                  "#059669",
+                ][i]
+              }"><i>${
+                ["🎓", "✅", "🕒", "💵", "⏳", "🧾", "📈"][i]
+              }</i><div><small>${s[0]}</small><b>${s[1]}</b></div></div>`
+          )
+          .join("")}</div>
+<div class="card"><h3>Quick actions</h3><div class="bar"><button class="btn" onclick="stuForm()">+ Student</button><button class="btn" onclick="feeForm()">+ Fee payment</button><button class="btn" onclick="go('att')">Take attendance</button><button class="btn" onclick="rouForm()">+ Class</button><button class="btn" onclick="finForm('inc')">+ Income</button><button class="btn" onclick="finForm('exp')">+ Expense</button></div></div>
+<div class="card"><h3>Monthly income (last 6 months)</h3><div class="chart">${vals
+          .map(
+            (v, i) =>
+              `<div><small>${
+                v ? R(v).replace("Rs. ", "") : ""
+              }</small><i style="height:${(v / mx) * 100}px"></i>${BSM[
+                +months[i].slice(5) - 1
+              ].slice(0, 3)}</div>`
+          )
+          .join("")}</div></div>
+<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(280px,1fr))"><div class="card"><h3>Upcoming classes today</h3>${tbl(
+          ["Time", "Subject", "Students"],
+          tc.map((r) => [r.start + "–" + r.end, esc(r.subject), r.sids.length]),
+          "No classes today."
+        )}</div>
+<div class="card"><h3>Recent fee payments</h3>${tbl(
+          ["Student", "Paid", "Date"],
+          rf.map((f) => [esc(sn(f.sid)), R(f.paid), f.date]),
+          "No payments yet."
+        )}</div>
+<div class="card"><h3>Recent activities</h3>${
+          db.log.length
+            ? db.log
+                .slice(0, 8)
+                .map(
+                  (l) =>
+                    `<div style="padding:5px 0;border-bottom:1px solid var(--b)">${esc(
+                      l.t
+                    )}<br><small style="color:var(--m)">${fd(
+                      toBS(new Date(l.d))
+                    )}, ${new Date(l.d).toLocaleTimeString([], {
+                      hour: "2-digit",
+                      minute: "2-digit",
+                    })}</small></div>`
+                )
+                .join("")
+            : empty("🕊️", "Activity will show up here.")
+        }</div></div>`;
+      };
+      // ---------- students
+      const SF = [
+        { k: "name", l: "Full name", r: 1 },
+        { k: "photo", l: "Photo", t: "file" },
+        { k: "guardian", l: "Parent/Guardian" },
+        { k: "gphone", l: "Parent phone", t: "tel" },
+        { k: "school", l: "School" },
+        { k: "grade", l: "Class/Grade", r: 1 },
+        { k: "subjects", l: "Subjects" },
+        { k: "fee", l: "Monthly fee (Rs.)", t: "number", r: 1 },
+        { k: "joined", l: "Joining date", t: "date", d: today() },
+        {
+          k: "status",
+          l: "Status",
+          t: "select",
+          o: [
+            ["Active", "Active"],
+            ["Inactive", "Inactive"],
+          ],
+        },
+        { k: "address", l: "Address", w: 1 },
+        { k: "notes", l: "Notes", t: "textarea", w: 1 },
+      ];
+      const av = (s) =>
+        s.photo
+          ? `<img class="av" src="${s.photo}" alt="">`
+          : `<div class="av">${esc((s.name || "?")[0].toUpperCase())}</div>`;
+      V.stu = () =>
+        `<h2>Students</h2><div class="bar"><input id="q" placeholder="Search name or parent phone" oninput="Q.s=this.value;P.stu()" value="${esc(
+          Q.s || ""
+        )}"><select id="fg" onchange="Q.g=this.value;P.stu()"><option value="">All classes</option>${[
+          ...new Set(db.students.map((s) => s.grade)),
+        ]
+          .map(
+            (g) => `<option ${Q.g == g ? "selected" : ""}>${esc(g)}</option>`
+          )
+          .join(
+            ""
+          )}</select><select onchange="Q.st=this.value;P.stu()"><option value="">All status</option><option ${
+          Q.st == "Active" ? "selected" : ""
+        }>Active</option><option ${
+          Q.st == "Inactive" ? "selected" : ""
+        }>Inactive</option></select><span class="sp"></span><button class="btn" onclick="stuForm()">+ Add student</button></div><div id="sl"></div>`;
+      P.stu = () => {
+        const q = (Q.s || "").toLowerCase(),
+          l = db.students.filter(
+            (s) =>
+              (!q ||
+                s.name.toLowerCase().includes(q) ||
+                (s.gphone || "").includes(q)) &&
+              (!Q.g || s.grade == Q.g) &&
+              (!Q.st || s.status == Q.st)
+          );
+        $("#sl").innerHTML = l.length
+          ? `<div class="cards">${l
+              .map(
+                (s) =>
+                  `<div class="sc">${av(
+                    s
+                  )}<div style="flex:1;min-width:0"><b>${esc(s.name)}</b> ${tag(
+                    s.status
+                  )}<br><small style="color:var(--m)">${esc(s.id)} · ${esc(
+                    s.grade
+                  )} · ${R(
+                    s.fee
+                  )}</small><div class="bar" style="margin:8px 0 0"><button class="btn s" onclick="stuView('${
+                    s.id
+                  }')">View</button><button class="btn s g" onclick="stuForm('${
+                    s.id
+                  }')">Edit</button><button class="btn s r" onclick="stuDel('${
+                    s.id
+                  }')">Delete</button></div></div></div>`
+              )
+              .join("")}</div>`
+          : empty(
+              "🎓",
+              db.students.length
+                ? "No students match your search."
+                : "No students yet. Add your first student to get started."
+            );
+      };
+      function stuForm(id) {
+        const s = stu(id);
+        form(s ? "Edit student" : "Add student", SF, s, (o) => {
+          if (s) {
+            Object.assign(s, o);
+            log("Updated student " + o.name);
+          } else {
+            const n = db.students.length
+              ? Math.max(...db.students.map((x) => +x.id.slice(2) || 0)) + 1
+              : 1;
+            o.id = "ST" + String(n).padStart(3, "0");
+            db.students.push(o);
+            log("Added student " + o.name);
+          }
+          save();
+          closeM();
+          toast("Student saved");
+          render();
+        });
+      }
+      function stuDel(id) {
+        ask(
+          "Delete this student and all their fees, attendance, marks and homework?",
+          () => {
+            db.students = db.students.filter((s) => s.id != id);
+            db.fees = db.fees.filter((f) => f.sid != id);
+            db.att = db.att.filter((a) => a.sid != id);
+            db.routine.forEach((r) => (r.sids = r.sids.filter((x) => x != id)));
+            db.exams.forEach((e) => delete e.marks[id]);
+            db.hw.forEach((h) => {
+              h.sids = h.sids.filter((x) => x != id);
+              delete h.st[id];
+            });
+            log("Deleted a student");
+            save();
+            toast("Student deleted");
+            render();
+          }
+        );
+      }
+      function stuView(id) {
+        const s = stu(id),
+          fs = db.fees.filter((f) => f.sid == id),
+          at = db.att.filter((a) => a.sid == id),
+          p = at.filter((a) => a.st == "P").length;
+        const ex = db.exams.filter((e) => e.marks[id] !== undefined),
+          hw = db.hw.filter((h) => h.sids.includes(id));
+        modal(
+          "Student profile",
+          `<div class="sc" style="margin-bottom:12px">${av(s)}<div><b>${esc(
+            s.name
+          )}</b> ${tag(s.status)}<br><small>${esc(s.id)} · ${esc(
+            s.grade
+          )} · ${esc(s.school)}</small></div></div>
+<p><b>Guardian:</b> ${esc(s.guardian)} ${esc(
+            s.gphone
+          )}<br><b>Address:</b> ${esc(s.address)}<br><b>Subjects:</b> ${esc(
+            s.subjects
+          )}<br><b>Fee:</b> ${R(s.fee)} · <b>Joined:</b> ${fd(
+            s.joined
+          )}<br><b>Notes:</b> ${esc(s.notes)}</p>
+<h3>Fee history</h3>${tbl(
+            ["Month", "Total", "Paid", "Due", "Status"],
+            fs.map((f) => [
+              f.month,
+              R(f.total - f.disc),
+              R(f.paid),
+              R(due(f)),
+              tag(fst(f)),
+            ]),
+            "No fee records."
+          )}
+<h3>Attendance: ${
+            at.length ? Math.round((p / at.length) * 100) + "%" : "–"
+          } (${p}/${at.length})</h3>
+<h3>Exam history</h3>${tbl(
+            ["Exam", "Subject", "Marks", "%", "Result"],
+            ex.map((e) => [
+              esc(e.name),
+              esc(e.subject),
+              e.marks[id] + "/" + e.total,
+              pc(e, id),
+              tag(e.marks[id] >= e.pass ? "Pass" : "Fail"),
+            ]),
+            "No exams."
+          )}
+<h3>Homework</h3>${tbl(
+            ["Title", "Due", "Status"],
+            hw.map((h) => [esc(h.title), h.due, tag(hws(h, id))]),
+            "No homework."
+          )}`
+        );
+      }
+      // ---------- attendance
+      V.att = () =>
+        `<h2>Attendance</h2><div class="bar"><span id="adp">${bsH(
+          Q.ad || today(),
+          "d",
+          ""
+        )}</span><button class="btn" onclick="Q.ad=document.querySelector('#adp input').value;P.att()">Filter</button><button class="btn g" onclick="Q.ad=today();render()">Today</button></div><div class="card" id="ad1"></div><div class="card"><h3 id="amh">Monthly attendance report</h3><div id="ad2"></div></div>`;
+      P.att = () => {
+        const d = Q.ad || today(),
+          m = d.slice(0, 7),
+          l = act();
+        $("#amh").textContent = "Monthly attendance report – " + fd(m);
+        $("#ad1").innerHTML = l.length
+          ? tbl(
+              ["Student", "Mark for " + fd(d)],
+              l.map((s) => {
+                const r = db.att.find((a) => a.sid == s.id && a.date == d);
+                return [
+                  esc(s.name),
+                  `<span class="seg">${[
+                    ["P", "Present"],
+                    ["A", "Absent"],
+                    ["L", "Leave"],
+                  ]
+                    .map(
+                      (x) =>
+                        `<button class="${x[0]} ${
+                          r && r.st == x[0] ? "on" : ""
+                        }" onclick="mark('${s.id}','${d}','${x[0]}')">${
+                          x[1]
+                        }</button>`
+                    )
+                    .join("")}</span>`,
+                ];
+              })
+            )
+          : empty("✅", "Add active students to take attendance.");
+        $("#ad2").innerHTML = tbl(
+          ["Student", "Present", "Absent", "Leave", "%"],
+          db.students.map((s) => {
+            const a = db.att.filter(
+                (x) => x.sid == s.id && x.date.startsWith(m)
+              ),
+              c = (k) => a.filter((x) => x.st == k).length;
+            return [
+              esc(s.name),
+              c("P"),
+              c("A"),
+              c("L"),
+              a.length ? Math.round((c("P") / a.length) * 100) + "%" : "–",
+            ];
+          }),
+          "No students."
+        );
+      };
+      function mark(sid, d, st) {
+        let r = db.att.find((a) => a.sid == sid && a.date == d);
+        if (r) r.st = st;
+        else db.att.push({ id: uid(), sid, date: d, st });
+        save();
+        P.att();
+      }
+      // ---------- routine
+      const dur = (r) => {
+        const [a, b] = [r.start, r.end].map((t) => {
+            const [h, m] = t.split(":");
+            return h * 60 + +m;
+          }),
+          d = b - a;
+        return d > 0
+          ? (d >= 60 ? Math.floor(d / 60) + "h " : "") +
+              (d % 60 ? (d % 60) + "m" : "")
+          : "–";
+      };
+      V.rou = () => {
+        const t = db.routine
+          .filter((r) => r.day == new Date().getDay())
+          .sort((a, b) => (a.start > b.start ? 1 : -1));
+        return `<h2>Class routine</h2><div class="bar"><button class="btn" onclick="rouForm()">+ Add class</button></div><div class="card"><h3>Today (${
+          DAYS[new Date().getDay()]
+        })</h3>${tbl(
+          ["Time", "Subject", "Students", "Duration"],
+          t.map((r) => [
+            r.start + "–" + r.end,
+            esc(r.subject),
+            esc(r.sids.map(sn).join(", ")),
+            dur(r),
+          ]),
+          "No classes today."
+        )}</div>
+<div class="card"><h3>Weekly timetable</h3>${
+          db.routine.length
+            ? tbl(
+                ["Day", "Time", "Subject", "Students", "Duration", ""],
+                [...db.routine]
+                  .sort((a, b) => a.day - b.day || (a.start > b.start ? 1 : -1))
+                  .map((r) => [
+                    DAYS[r.day],
+                    r.start + "–" + r.end,
+                    esc(r.subject),
+                    esc(r.sids.map(sn).join(", ")),
+                    dur(r),
+                    ab(`rouForm('${r.id}')`, `rouDel('${r.id}')`),
+                  ])
+              )
+            : empty("🕒", "No classes scheduled. Add your weekly schedule.")
+        }</div>`;
+      };
+      function rouForm(id) {
+        const r = db.routine.find((x) => x.id == id);
+        form(
+          r ? "Edit class" : "Add class",
+          [
+            { k: "subject", l: "Subject", r: 1 },
+            {
+              k: "day",
+              l: "Day",
+              t: "select",
+              o: DAYS.map((d, i) => [i, d]),
+              d: new Date().getDay(),
+            },
+            { k: "start", l: "Start", t: "time", r: 1 },
+            { k: "end", l: "End", t: "time", r: 1 },
+            { k: "sids", l: "Students", t: "checks", o: sopt(act()), w: 1 },
+          ],
+          r,
+          (o) => {
+            if (o.end <= o.start)
+              return toast("End time must be after start time", "e");
+            o.day = +o.day;
+            if (r) Object.assign(r, o);
+            else {
+              o.id = uid();
+              db.routine.push(o);
+            }
+            log("Saved class " + o.subject);
+            save();
+            closeM();
+            toast("Class saved");
+            render();
+          }
+        );
+      }
+      function rouDel(id) {
+        ask("Delete this class?", () => {
+          db.routine = db.routine.filter((r) => r.id != id);
+          save();
+          toast("Class deleted");
+          render();
+        });
+      }
+      // ---------- fees
+      V.fee = () =>
+        `<h2>Fees</h2><div class="bar"><select onchange="Q.fv=this.value;P.fee()" id="fv"><option value="">All records</option><option>Pending</option><option>Paid</option></select>${bsH(
+          Q.fm || "",
+          "m",
+          "Q.fm=v;P.fee()",
+          "",
+          1
+        )}<select onchange="Q.fs=this.value;P.fee()"><option value="">All students</option>${sopt()
+          .map((o) => `<option value="${o[0]}">${esc(o[1])}</option>`)
+          .join(
+            ""
+          )}</select><span class="sp"></span><button class="btn" onclick="feeForm()">+ Record fee</button></div><div class="card" id="fl"></div>`;
+      P.fee = () => {
+        const l = db.fees
+          .filter(
+            (f) =>
+              (!Q.fm || f.month == Q.fm) &&
+              (!Q.fs || f.sid == Q.fs) &&
+              (Q.fv == "Pending"
+                ? due(f) > 0
+                : Q.fv == "Paid"
+                ? due(f) == 0
+                : 1)
+          )
+          .sort((a, b) => (b.month > a.month ? 1 : -1));
+        $("#fl").innerHTML = l.length
+          ? tbl(
+              [
+                "Receipt",
+                "Student",
+                "Month",
+                "Fee",
+                "Disc.",
+                "Paid",
+                "Due",
+                "Status",
+                "Date",
+                "Method",
+                "",
+              ],
+              l.map((f) => [
+                f.rno,
+                esc(sn(f.sid)),
+                f.month,
+                R(f.total),
+                R(f.disc),
+                R(f.paid),
+                R(due(f)),
+                tag(fst(f)),
+                f.date || "–",
+                f.method,
+                `<button class="btn s" onclick="receipt('${f.id}')">Receipt</button> ` +
+                  ab(`feeForm('${f.id}')`, `feeDel('${f.id}')`),
+              ]),
+              ""
+            )
+          : empty("💰", "No fee records yet. Record the first monthly fee.");
+      };
+      function feeForm(id) {
+        const f = db.fees.find((x) => x.id == id);
+        if (!db.students.length) return toast("Add a student first", "e");
+        form(
+          f ? "Edit fee" : "Record fee",
+          [
+            { k: "sid", l: "Student", t: "select", o: sopt(), r: 1 },
+            { k: "month", l: "Month", t: "month", d: mon(), r: 1 },
+            {
+              k: "total",
+              l: "Monthly fee",
+              t: "number",
+              d: db.students[0].fee,
+            },
+            { k: "disc", l: "Discount", t: "number", d: 0 },
+            { k: "paid", l: "Total paid so far", t: "number", d: 0 },
+            { k: "date", l: "Payment date", t: "date", d: today() },
+            {
+              k: "method",
+              l: "Method",
+              t: "select",
+              o: ["Cash", "eSewa", "Khalti", "Bank Transfer", "Other"].map(
+                (x) => [x, x]
+              ),
+            },
+          ],
+          f,
+          (o) => {
+            if (
+              db.fees.some(
+                (x) => x.id != id && x.sid == o.sid && x.month == o.month
+              )
+            )
+              return toast(
+                "A record for this student and month already exists. Edit it to add payment.",
+                "e"
+              );
+            if (o.disc > o.total)
+              return toast("Discount cannot exceed fee", "e");
+            if (o.paid > o.total - o.disc)
+              return toast("Paid amount exceeds amount due", "e");
+            if (f) Object.assign(f, o);
+            else {
+              o.id = uid();
+              o.rno = "RC-" + String(++db.rc).padStart(4, "0");
+              db.fees.push(o);
+            }
+            log("Fee " + R(o.paid) + " for " + sn(o.sid));
+            save();
+            closeM();
+            toast("Fee saved");
+            render();
+          },
+          (fm) => {
+            if (!f)
+              fm.sid.onchange = () => (fm.total.value = stu(fm.sid.value).fee);
+          }
+        );
+      }
+      function feeDel(id) {
+        ask("Delete this fee record?", () => {
+          db.fees = db.fees.filter((f) => f.id != id);
+          save();
+          toast("Fee deleted");
+          render();
+        });
+      }
+      function receipt(id) {
+        const f = db.fees.find((x) => x.id == id),
+          s = stu(f.sid) || {},
+          t = db.set,
+          net = f.total - f.disc,
+          stt = fst(f),
+          col = { Paid: "#16a34a", Partial: "#d97706", Unpaid: "#dc2626" }[stt];
+        modal(
+          "Fee receipt",
+          `<div class="rx"><div class="hd"><div style="display:flex;gap:12px;align-items:center">${
+            t.photo
+              ? `<img src="${t.photo}" alt="">`
+              : '<div class="lg">🎓</div>'
+          }<div><h2>${esc(t.center || "Tuition Center")}</h2><small>${esc(
+            t.name
+          )}${t.phone ? " · " + esc(t.phone) : ""}</small><small>${esc(
+            t.addr
+          )}</small></div></div><div style="text-align:right"><b style="font-size:18px">FEE RECEIPT</b><small>No. ${
+            f.rno
+          }</small></div></div>
+<div class="st" style="color:${col};border-color:${col}">${stt.toUpperCase()}</div>
+<div class="bd"><div class="mt"><div><small>Received from</small><b>${esc(
+            s.name
+          )}</b><br>ID: ${esc(s.id)} · ${esc(s.grade)}${
+            s.guardian ? "<br>Guardian: " + esc(s.guardian) : ""
+          }</div><div style="text-align:right"><small>Payment date</small><b>${fd(
+            f.date
+          )}</b><br><small>Method</small><b>${esc(f.method)}</b></div></div>
+<table><tr><th>Description</th><th class="n">Amount</th></tr><tr><td>Tuition fee – ${fd(
+            f.month
+          )}</td><td class="n">${R(
+            f.total
+          )}</td></tr><tr><td>Discount</td><td class="n">– ${R(
+            f.disc
+          )}</td></tr><tr><td>Net payable</td><td class="n">${R(
+            net
+          )}</td></tr><tr class="tot"><td>Amount paid</td><td class="n">${R(
+            f.paid
+          )}</td></tr><tr><td>Remaining balance</td><td class="n" style="color:${
+            due(f) ? "#dc2626" : "#16a34a"
+          }"><b>${R(due(f))}</b></td></tr></table>
+<p style="margin:14px 0 0"><small style="color:#64748b">Amount in words</small><br><b>Rupees ${words(
+            f.paid
+          )} only</b></p>
+<div class="sg"><div>Parent / Guardian</div><div>Teacher signature${
+            t.name ? "<br><small>" + esc(t.name) + "</small>" : ""
+          }</div></div></div><div class="ft">Computer-generated receipt · Thank you for your payment</div></div>
+<div class="bar noprint" style="margin-top:12px"><button class="btn" onclick="pr(1)">Print receipt</button></div>`
+        );
+      }
+      function pr(m) {
+        document.body.classList.toggle("pm", !!m);
+        setTimeout(() => {
+          print();
+          document.body.classList.remove("pm");
+        }, 50);
+      }
+      // ---------- exams
+      const pc = (e, id) =>
+        e.total ? Math.round((e.marks[id] / e.total) * 1000) / 10 + "%" : "–";
+      V.exam = () =>
+        `<h2>Exams & marks</h2><div class="bar"><button class="btn" onclick="exForm()">+ Create exam</button></div><div class="card">${
+          db.exams.length
+            ? tbl(
+                [
+                  "Exam",
+                  "Subject",
+                  "Date",
+                  "Total",
+                  "Pass",
+                  "Entered",
+                  "Passed",
+                  "Avg %",
+                  "",
+                ],
+                [...db.exams]
+                  .sort((a, b) => (b.date > a.date ? 1 : -1))
+                  .map((e) => {
+                    const k = Object.keys(e.marks).filter((x) => stu(x)),
+                      p = k.filter((x) => e.marks[x] >= e.pass).length,
+                      av = k.length
+                        ? Math.round(
+                            (k.reduce((s, x) => s + e.marks[x], 0) /
+                              k.length /
+                              e.total) *
+                              1000
+                          ) / 10
+                        : "–";
+                    return [
+                      esc(e.name),
+                      esc(e.subject),
+                      e.date,
+                      e.total,
+                      e.pass,
+                      k.length,
+                      p + "/" + k.length,
+                      av,
+                      `<button class="btn s" onclick="exMarks('${e.id}')">Marks</button> <button class="btn s" onclick="go('res')">Results</button> ` +
+                        ab(`exForm('${e.id}')`, `exDel('${e.id}')`),
+                    ];
+                  })
+              )
+            : empty("📝", "No exams yet. Create an exam, then enter marks.")
+        }</div>`;
+      function exForm(id) {
+        const e = db.exams.find((x) => x.id == id);
+        form(
+          e ? "Edit exam" : "Create exam",
+          [
+            { k: "name", l: "Exam name", r: 1 },
+            { k: "subject", l: "Subject", r: 1 },
+            { k: "date", l: "Exam date", t: "date", d: today(), r: 1 },
+            { k: "total", l: "Total marks", t: "number", r: 1 },
+            { k: "pass", l: "Passing marks", t: "number", r: 1 },
+          ],
+          e,
+          (o) => {
+            if (o.total <= 0 || o.pass > o.total)
+              return toast("Check total and passing marks", "e");
+            if (e) Object.assign(e, o);
+            else {
+              o.id = uid();
+              o.marks = {};
+              db.exams.push(o);
+            }
+            log("Saved exam " + o.name);
+            save();
+            closeM();
+            toast("Exam saved");
+            render();
+          }
+        );
+      }
+      function exDel(id) {
+        ask("Delete this exam and its marks?", () => {
+          db.exams = db.exams.filter((e) => e.id != id);
+          save();
+          toast("Exam deleted");
+          render();
+        });
+      }
+      function exMarks(id) {
+        const e = db.exams.find((x) => x.id == id);
+        if (!db.students.length) return toast("Add students first", "e");
+        modal(
+          "Marks: " + esc(e.name) + " (out of " + e.total + ")",
+          `<form id="mk">${act()
+            .map(
+              (s) =>
+                `<div class="bar"><span style="width:55%">${esc(
+                  s.name
+                )}</span><input type="number" min="0" max="${
+                  e.total
+                }" step="any" name="${s.id}" value="${
+                  e.marks[s.id] ?? ""
+                }" style="width:90px"></div>`
+            )
+            .join("")}<button class="btn">Save marks</button></form>`
+        );
+        $("#mk").onsubmit = (ev) => {
+          ev.preventDefault();
+          for (const s of act()) {
+            const v = $("#mk")[s.id].value;
+            if (v === "") delete e.marks[s.id];
+            else if (+v > e.total)
+              return toast("Marks exceed total for " + s.name, "e");
+            else e.marks[s.id] = +v;
+          }
+          save();
+          closeM();
+          toast("Marks saved");
+          render();
+        };
+      }
+      function exRes(id) {
+        const e = db.exams.find((x) => x.id == id);
+        const k = Object.keys(e.marks).filter(stu);
+        modal(
+          "Result: " + esc(e.name),
+          tbl(
+            ["Student", "Marks", "%", "Result"],
+            k.map((x) => [
+              esc(sn(x)),
+              e.marks[x] + "/" + e.total,
+              pc(e, x),
+              tag(e.marks[x] >= e.pass ? "Pass" : "Fail"),
+            ]),
+            "No marks entered."
+          )
+        );
+      }
+      // ---------- results
+      const pcn = (e, id) => (e.marks[id] / e.total) * 100,
+        gr = (p) =>
+          p >= 90
+            ? "A+"
+            : p >= 80
+            ? "A"
+            : p >= 70
+            ? "B+"
+            : p >= 60
+            ? "B"
+            : p >= 50
+            ? "C+"
+            : p >= 40
+            ? "C"
+            : "D";
+      const exStats = (e) => {
+        const k = Object.keys(e.marks).filter(stu),
+          v = k.map((x) => pcn(e, x)),
+          p = k.filter((x) => e.marks[x] >= e.pass).length;
+        return {
+          k,
+          n: k.length,
+          p,
+          f: k.length - p,
+          avg: v.length ? v.reduce((a, b) => a + b, 0) / v.length : 0,
+          hi: v.length ? Math.max(...v) : 0,
+          lo: v.length ? Math.min(...v) : 0,
+          rate: k.length ? (p / k.length) * 100 : 0,
+        };
+      };
+      const prevEx = (e) =>
+        db.exams
+          .filter(
+            (x) =>
+              x.id != e.id &&
+              x.subject.toLowerCase() == e.subject.toLowerCase() &&
+              x.date < e.date
+          )
+          .sort((a, b) => (b.date > a.date ? 1 : -1))[0];
+      const dl = (d, u) =>
+        d == null
+          ? "<small>–</small>"
+          : `<b style="color:var(--${
+              d >= 0.05 ? "ok" : d <= -0.05 ? "no" : "m"
+            })">${d >= 0.05 ? "▲" : d <= -0.05 ? "▼" : "●"} ${Math.abs(
+              d
+            ).toFixed(1)}${u}</b>`;
+      const mini = (a) =>
+        `<div class="mini">${a
+          .map(
+            (x) =>
+              `<div><small>${x[0]}</small><b>${x[1]}</b>${
+                x[2] ? "<br>" + x[2] : ""
+              }</div>`
+          )
+          .join("")}</div>`;
+      V.res = () => {
+        const subs = [...new Set(db.exams.map((e) => e.subject))],
+          c = Q.rv == "c";
+        return (
+          `<h2>Results</h2><div class="bar"><button class="btn ${
+            c ? "g" : ""
+          }" onclick="Q.rv='r';render()">Results</button><button class="btn ${
+            c ? "" : "g"
+          }" onclick="Q.rv='c';render()">Compare</button><span class="sp"></span>${
+            c
+              ? ""
+              : `<select onchange="Q.rsub=this.value;render()"><option value="">All subjects</option>${subs
+                  .map(
+                    (x) =>
+                      `<option ${Q.rsub == x ? "selected" : ""}>${esc(
+                        x
+                      )}</option>`
+                  )
+                  .join("")}</select>`
+          }<button class="btn g" onclick="print()">Print</button></div>` +
+          (c ? resCmp() : resCards())
+        );
+      };
+      function resCards() {
+        const l = db.exams
+          .filter((e) => !Q.rsub || e.subject == Q.rsub)
+          .sort((a, b) => (b.date > a.date ? 1 : -1));
+        if (!l.length)
+          return `<div class="card">${empty(
+            "🏆",
+            "No results yet. Create an exam in Exams & Marks and enter marks."
+          )}</div>`;
+        return l
+          .map((e) => {
+            const s = exStats(e),
+              pv = prevEx(e),
+              ps = pv && exStats(pv);
+            if (!s.n)
+              return `<div class="card rcard"><div class="rh"><div><h3>${esc(
+                e.name
+              )}</h3><small>${esc(e.subject)} · ${fd(
+                e.date
+              )}</small></div><button class="btn s" onclick="exMarks('${
+                e.id
+              }')">Enter marks</button></div>${empty(
+                "📝",
+                "No marks entered yet."
+              )}</div>`;
+            const top = s.k.sort((a, b) => e.marks[b] - e.marks[a]),
+              rows = top.map((x, i) => {
+                const pp =
+                  pv && pv.marks[x] !== undefined && stu(x)
+                    ? pcn(e, x) - pcn(pv, x)
+                    : null;
+                return [
+                  i + 1,
+                  esc(sn(x)),
+                  e.marks[x] + "/" + e.total,
+                  pcn(e, x).toFixed(1) + "%",
+                  gr(pcn(e, x)),
+                  tag(e.marks[x] >= e.pass ? "Pass" : "Fail"),
+                  dl(pp, " pts"),
+                ];
+              });
+            return `<div class="card rcard"><div class="rh"><div><h3>${esc(
+              e.name
+            )}</h3><small style="color:var(--m)">${esc(e.subject)} · ${fd(
+              e.date
+            )} · Full ${e.total} · Pass ${e.pass}${
+              pv ? " · vs " + esc(pv.name) + " (" + fd(pv.date) + ")" : ""
+            }</small></div><div class="bar noprint"><button class="btn s g" onclick="exMarks('${
+              e.id
+            }')">Edit marks</button><button class="btn s g" onclick="go('res');Q.rv='c';Q.cb='${
+              e.id
+            }';render()">Compare</button></div></div>
+${mini([
+  ["Appeared", s.n],
+  ["Passed", s.p],
+  ["Failed", s.f],
+  ["Pass rate", s.rate.toFixed(0) + "%", ps ? dl(s.rate - ps.rate, "%") : ""],
+  ["Average", s.avg.toFixed(1) + "%", ps ? dl(s.avg - ps.avg, " pts") : ""],
+  ["Highest", s.hi.toFixed(1) + "%"],
+  ["Lowest", s.lo.toFixed(1) + "%"],
+  ["Topper", esc(sn(top[0]))],
+])}
+<div class="pb ok" style="margin-bottom:12px" title="Pass rate"><i style="width:${
+              s.rate
+            }%"></i></div>${tbl(
+              [
+                "Rank",
+                "Student",
+                "Marks",
+                "%",
+                "Grade",
+                "Result",
+                pv ? "Change" : "Change (no earlier exam)",
+              ],
+              rows
+            )}</div>`;
+          })
+          .join("");
+      }
+      function resCmp() {
+        const L = [...db.exams].sort((a, b) => (a.date > b.date ? 1 : -1));
+        if (L.length < 2)
+          return `<div class="card">${empty(
+            "⚖️",
+            "Create at least two exams with marks to compare results."
+          )}</div>`;
+        const b = L.find((x) => x.id == Q.cb) || L[L.length - 1],
+          a =
+            L.find((x) => x.id == Q.ca && x.id != b.id) ||
+            prevEx(b) ||
+            L.find((x) => x.id != b.id),
+          o = (sel) =>
+            L.map(
+              (x) =>
+                `<option value="${x.id}" ${x.id == sel ? "selected" : ""}>${esc(
+                  x.name
+                )} · ${esc(x.subject)} · ${fd(x.date)}</option>`
+            ).join("");
+        const A = exStats(a),
+          B = exStats(b),
+          ids = [...new Set([...A.k, ...B.k])],
+          ch = ids.map((x) =>
+            a.marks[x] !== undefined && b.marks[x] !== undefined
+              ? pcn(b, x) - pcn(a, x)
+              : null
+          ),
+          n = (t) =>
+            ch.filter(
+              (c) =>
+                c !== null &&
+                (t > 0 ? c >= 0.05 : t < 0 ? c <= -0.05 : Math.abs(c) < 0.05)
+            ).length;
+        const rows = ids.map((x, i) => [
+          esc(sn(x)),
+          a.marks[x] !== undefined ? pcn(a, x).toFixed(1) + "%" : "–",
+          b.marks[x] !== undefined ? pcn(b, x).toFixed(1) + "%" : "–",
+          `<div class="pb"><i style="width:${
+            a.marks[x] !== undefined ? pcn(a, x) : 0
+          }%;opacity:.5"></i></div><div class="pb" style="margin-top:3px"><i style="width:${
+            b.marks[x] !== undefined ? pcn(b, x) : 0
+          }%"></i></div>`,
+          dl(ch[i], " pts"),
+          ch[i] === null
+            ? "–"
+            : ch[i] >= 0.05
+            ? "Improved"
+            : ch[i] <= -0.05
+            ? "Declined"
+            : "Same",
+        ]);
+        return `<div class="card"><div class="fg"><div><label>Previous result (A)</label><select onchange="Q.ca=this.value;render()">${o(
+          a.id
+        )}</select></div><div><label>Current result (B)</label><select onchange="Q.cb=this.value;render()">${o(
+          b.id
+        )}</select></div></div></div>
+<div class="card rcard"><h3>${esc(a.name)} → ${esc(b.name)}</h3>${mini([
+          ["Average A", A.avg.toFixed(1) + "%"],
+          ["Average B", B.avg.toFixed(1) + "%", dl(B.avg - A.avg, " pts")],
+          ["Pass rate A", A.rate.toFixed(0) + "%"],
+          ["Pass rate B", B.rate.toFixed(0) + "%", dl(B.rate - A.rate, "%")],
+          ["Improved", n(1)],
+          ["Declined", n(-1)],
+          ["Same", n(0)],
+        ])}
+${tbl(
+  ["Student", "A %", "B %", "A (light) vs B", "Change", "Trend"],
+  rows,
+  "No marks to compare."
+)}</div>`;
+      }
+      // ---------- homework
+      const hws = (h, id) => {
+        const s = h.st[id] || "Assigned";
+        return s != "Completed" && h.due < today() ? "Pending" : s;
+      };
+      V.hw = () =>
+        `<h2>Homework</h2><div class="bar"><select onchange="Q.hs=this.value;P.hw()"><option value="">All students</option>${sopt()
+          .map((o) => `<option value="${o[0]}">${esc(o[1])}</option>`)
+          .join(
+            ""
+          )}</select><span class="sp"></span><button class="btn" onclick="hwForm()">+ Assign homework</button></div><div class="card" id="hl"></div>`;
+      P.hw = () => {
+        const l = db.hw.filter((h) => !Q.hs || h.sids.includes(Q.hs));
+        $("#hl").innerHTML = l.length
+          ? tbl(
+              [
+                "Title",
+                "Subject",
+                "Assigned",
+                "Deadline",
+                "Students & status",
+                "",
+              ],
+              l.map((h) => [
+                esc(h.title) +
+                  (h.desc ? "<br><small>" + esc(h.desc) + "</small>" : ""),
+                esc(h.subject),
+                h.date,
+                h.due,
+                h.sids
+                  .filter((x) => !Q.hs || x == Q.hs)
+                  .map(
+                    (x) =>
+                      `<div>${esc(sn(x))} ${tag(
+                        hws(h, x)
+                      )} <select onchange="hwSt('${
+                        h.id
+                      }','${x}',this.value)" style="width:auto;padding:2px">${[
+                        "Assigned",
+                        "Completed",
+                        "Pending",
+                      ]
+                        .map(
+                          (s) =>
+                            `<option ${
+                              (h.st[x] || "Assigned") == s ? "selected" : ""
+                            }>${s}</option>`
+                        )
+                        .join("")}</select></div>`
+                  )
+                  .join(""),
+                ab(`hwForm('${h.id}')`, `hwDel('${h.id}')`),
+              ]),
+              ""
+            )
+          : empty("📚", "No homework assigned yet.");
+      };
+      function hwSt(id, sid, v) {
+        db.hw.find((h) => h.id == id).st[sid] = v;
+        save();
+        P.hw();
+      }
+      function hwForm(id) {
+        const h = db.hw.find((x) => x.id == id);
+        form(
+          h ? "Edit homework" : "Assign homework",
+          [
+            { k: "title", l: "Title", r: 1 },
+            { k: "subject", l: "Subject", r: 1 },
+            { k: "date", l: "Assigned date", t: "date", d: today(), r: 1 },
+            { k: "due", l: "Deadline", t: "date", d: today(), r: 1 },
+            { k: "desc", l: "Description", t: "textarea", w: 1 },
+            { k: "sids", l: "Assign to", t: "checks", o: sopt(act()), w: 1 },
+          ],
+          h,
+          (o) => {
+            if (!o.sids.length)
+              return toast("Select at least one student", "e");
+            if (o.due < o.date)
+              return toast("Deadline is before assigned date", "e");
+            if (h) {
+              Object.assign(h, o);
+            } else {
+              o.id = uid();
+              o.st = {};
+              db.hw.push(o);
+            }
+            log("Saved homework " + o.title);
+            save();
+            closeM();
+            toast("Homework saved");
+            render();
+          }
+        );
+      }
+      function hwDel(id) {
+        ask("Delete this homework?", () => {
+          db.hw = db.hw.filter((h) => h.id != id);
+          save();
+          toast("Homework deleted");
+          render();
+        });
+      }
+      // ---------- income & expenses
+      V.fin = () => {
+        const m = Q.fm2 || mon(),
+          inc = inM(m),
+          ex = expM(m);
+        const days = {};
+        incItems()
+          .filter((x) => x.d.startsWith(m))
+          .forEach((x) => ((days[x.d] = days[x.d] || [0, 0])[0] += x.a));
+        db.exp
+          .filter((x) => x.date.startsWith(m))
+          .forEach(
+            (x) => ((days[x.date] = days[x.date] || [0, 0])[1] += x.amt)
+          );
+        return `<h2>Income & expenses</h2><div class="bar">${bsH(
+          m,
+          "m",
+          "Q.fm2=v;render()"
+        )}<span class="sp"></span><button class="btn" onclick="finForm('inc')">+ Income</button><button class="btn r" onclick="finForm('exp')">+ Expense</button></div>
+<div class="grid"><div class="stat"><small>Total income</small><b>${R(
+          inc
+        )}</b></div><div class="stat"><small>Total expenses</small><b>${R(
+          ex
+        )}</b></div><div class="stat"><small>Remaining profit</small><b>${R(
+          inc - ex
+        )}</b></div></div>
+<div class="card"><h3>Income</h3>${tbl(
+          ["Date", "Type", "Description", "Method", "Amount", ""],
+          incItems()
+            .filter((x) => x.d.startsWith(m))
+            .sort((a, b) => (b.d > a.d ? 1 : -1))
+            .map((x) => [
+              x.d,
+              x.t,
+              esc(x.n),
+              x.m || "–",
+              R(x.a),
+              x.fee
+                ? "<small>via Fees</small>"
+                : ab(`finForm('inc','${x.id}')`, `finDel('inc','${x.id}')`),
+            ]),
+          "No income this month."
+        )}</div>
+<div class="card"><h3>Expenses</h3>${tbl(
+          ["Date", "Category", "Description", "Amount", ""],
+          db.exp
+            .filter((x) => x.date.startsWith(m))
+            .sort((a, b) => (b.date > a.date ? 1 : -1))
+            .map((x) => [
+              x.date,
+              x.cat,
+              esc(x.desc),
+              R(x.amt),
+              ab(`finForm('exp','${x.id}')`, `finDel('exp','${x.id}')`),
+            ]),
+          "No expenses this month."
+        )}</div>
+<div class="card"><h3>Daily report</h3>${tbl(
+          ["Date", "Income", "Expense", "Net"],
+          Object.keys(days)
+            .sort()
+            .map((d) => [
+              d,
+              R(days[d][0]),
+              R(days[d][1]),
+              R(days[d][0] - days[d][1]),
+            ]),
+          "No transactions this month."
+        )}</div>`;
+      };
+      function finForm(k, id) {
+        const r = db[k].find((x) => x.id == id),
+          I = k == "inc";
+        form(
+          (r ? "Edit " : "Add ") + (I ? "income" : "expense"),
+          [
+            I
+              ? {
+                  k: "type",
+                  l: "Type",
+                  t: "select",
+                  o: [
+                    ["Tuition fee", "Tuition fee"],
+                    ["Other income", "Other income"],
+                  ],
+                }
+              : {
+                  k: "cat",
+                  l: "Category",
+                  t: "select",
+                  o: [
+                    "Rent",
+                    "Electricity",
+                    "Internet",
+                    "Stationery",
+                    "Transportation",
+                    "Other",
+                  ].map((x) => [x, x]),
+                },
+            { k: I ? "amt" : "amt", l: "Amount (Rs.)", t: "number", r: 1 },
+            { k: I ? "date" : "date", l: "Date", t: "date", d: today(), r: 1 },
+            ...(I
+              ? [
+                  {
+                    k: "method",
+                    l: "Method",
+                    t: "select",
+                    o: [
+                      "Cash",
+                      "eSewa",
+                      "Khalti",
+                      "Bank Transfer",
+                      "Other",
+                    ].map((x) => [x, x]),
+                  },
+                ]
+              : []),
+            { k: "desc", l: "Description", w: 1 },
+          ],
+          r,
+          (o) => {
+            if (o.amt <= 0) return toast("Enter an amount above 0", "e");
+            if (r) Object.assign(r, o);
+            else {
+              o.id = uid();
+              db[k].push(o);
+            }
+            log((I ? "Income " : "Expense ") + R(o.amt));
+            save();
+            closeM();
+            toast("Saved");
+            render();
+          }
+        );
+      }
+      function finDel(k, id) {
+        ask("Delete this record?", () => {
+          db[k] = db[k].filter((x) => x.id != id);
+          save();
+          toast("Deleted");
+          render();
+        });
+      }
+      // ---------- reports
+      const RT = [
+        "Student List",
+        "Monthly Fee",
+        "Pending Fee",
+        "Attendance",
+        "Exam Result",
+        "Homework",
+        "Income",
+        "Expense",
+        "Profit/Loss",
+      ];
+      V.rep =
+        () => `<h2>Reports</h2><div class="card"><div class="bar"><select id="rt" onchange="Q.rt=this.value;P.rep()">${RT.map(
+          (r) => `<option ${Q.rt == r ? "selected" : ""}>${r}</option>`
+        ).join("")}</select><label>Month ${bsH(
+          Q.rm,
+          "m",
+          "Q.rm=v;P.rep()",
+          "",
+          1
+        )}</label><select id="rs" onchange="Q.rs=this.value;P.rep()"><option value="">All students</option>${sopt()
+          .map(
+            (o) =>
+              `<option value="${o[0]}" ${Q.rs == o[0] ? "selected" : ""}>${esc(
+                o[1]
+              )}</option>`
+          )
+          .join("")}</select></div>
+<div class="bar noprint"><button class="btn" onclick="print()">Print</button><button class="btn g" onclick="pdf()">Download PDF</button></div><div id="ro"></div></div>`;
+      function rep() {
+        const [h, r] = rep0();
+        return [h, r.map((x) => x.map(fc))];
+      }
+      function rep0() {
+        const t = Q.rt || RT[0],
+          m = Q.rm,
+          f = m ? m + "-01" : Q.rf || "",
+          to = m ? m + "-32" : Q.rto || "9999",
+          s = Q.rs;
+        const ok = (d) => (!f || d >= f) && d <= to,
+          S = (x) => !s || x == s,
+          st = db.students.filter((x) => S(x.id)),
+          fs = db.fees.filter(
+            (x) =>
+              S(x.sid) &&
+              ((!f && !Q.rto) || ok(x.month + "-15") || ok(x.date || ""))
+          );
+        const sum = (a) => a.reduce((x, y) => x + y, 0),
+          inc = incItems().filter((x) => ok(x.d)),
+          ex = db.exp.filter((x) => ok(x.date));
+        switch (t) {
+          case "Student List":
+            return [
+              [
+                "ID",
+                "Name",
+                "Class",
+                "Guardian",
+                "Parent phone",
+                "Fee",
+                "Status",
+              ],
+              st.map((x) => [
+                x.id,
+                x.name,
+                x.grade,
+                x.guardian || "",
+                x.gphone || "",
+                R(x.fee),
+                x.status,
+              ]),
+            ];
+          case "Monthly Fee":
+            return [
+              ["Month", "Student", "Fee", "Discount", "Paid", "Due", "Status"],
+              fs
+                .map((x) => [
+                  x.month,
+                  sn(x.sid),
+                  R(x.total),
+                  R(x.disc),
+                  R(x.paid),
+                  R(due(x)),
+                  fst(x),
+                ])
+                .concat(
+                  fs.length
+                    ? [
+                        [
+                          "Total",
+                          "",
+                          "",
+                          "",
+                          R(sum(fs.map((x) => x.paid))),
+                          R(sum(fs.map(due))),
+                          "",
+                        ],
+                      ]
+                    : []
+                ),
+            ];
+          case "Pending Fee":
+            return [
+              ["Student", "Month", "Total", "Paid", "Due"],
+              fs
+                .filter((x) => due(x) > 0)
+                .map((x) => [
+                  sn(x.sid),
+                  x.month,
+                  R(x.total - x.disc),
+                  R(x.paid),
+                  R(due(x)),
+                ]),
+            ];
+          case "Attendance":
+            return [
+              ["Student", "Present", "Absent", "Leave", "%"],
+              st.map((x) => {
+                const a = db.att.filter((y) => y.sid == x.id && ok(y.date)),
+                  c = (k) => a.filter((y) => y.st == k).length;
+                return [
+                  x.name,
+                  c("P"),
+                  c("A"),
+                  c("L"),
+                  a.length ? Math.round((c("P") / a.length) * 100) + "%" : "–",
+                ];
+              }),
+            ];
+          case "Exam Result":
+            return [
+              ["Exam", "Subject", "Date", "Student", "Marks", "%", "Result"],
+              db.exams
+                .filter((e) => ok(e.date))
+                .flatMap((e) =>
+                  Object.keys(e.marks)
+                    .filter((x) => stu(x) && S(x))
+                    .map((x) => [
+                      e.name,
+                      e.subject,
+                      e.date,
+                      sn(x),
+                      e.marks[x] + "/" + e.total,
+                      pc(e, x),
+                      e.marks[x] >= e.pass ? "Pass" : "Fail",
+                    ])
+                ),
+            ];
+          case "Homework":
+            return [
+              ["Title", "Subject", "Deadline", "Student", "Status"],
+              db.hw
+                .filter((h) => ok(h.date))
+                .flatMap((h) =>
+                  h.sids
+                    .filter(S)
+                    .map((x) => [h.title, h.subject, h.due, sn(x), hws(h, x)])
+                ),
+            ];
+          case "Income":
+            return [
+              ["Date", "Type", "Description", "Amount"],
+              inc
+                .map((x) => [x.d, x.t, x.n, R(x.a)])
+                .concat(
+                  inc.length
+                    ? [["Total", "", "", R(sum(inc.map((x) => x.a)))]]
+                    : []
+                ),
+            ];
+          case "Expense":
+            return [
+              ["Date", "Category", "Description", "Amount"],
+              ex
+                .map((x) => [x.date, x.cat, x.desc, R(x.amt)])
+                .concat(
+                  ex.length
+                    ? [["Total", "", "", R(sum(ex.map((x) => x.amt)))]]
+                    : []
+                ),
+            ];
+          default: {
+            const a = sum(inc.map((x) => x.a)),
+              b = sum(ex.map((x) => x.amt));
+            return [
+              ["Item", "Amount"],
+              [
+                ["Total income", R(a)],
+                ["Total expenses", R(b)],
+                [a >= b ? "Profit" : "Loss", R(Math.abs(a - b))],
+              ],
+            ];
+          }
+        }
+      }
+      P.rep = () => {
+        const [h, r] = rep();
+        $("#ro").innerHTML =
+          `<h3>${Q.rt || RT[0]} report</h3>` +
+          tbl(
+            h,
+            r.map((x) => x.map(esc)),
+            "No data for this selection."
+          );
+      };
+      function pdf() {
+        const [h, r] = rep(),
+          t = (Q.rt || RT[0]) + " Report";
+        if (!(window.jspdf && window.jspdf.jsPDF)) {
+          toast("PDF library unavailable offline; opening print instead", "e");
+          return print();
+        }
+        try {
+          const d = new window.jspdf.jsPDF();
+          d.setFontSize(15);
+          d.text(db.set.center || "Tuition Report", 14, 16);
+          d.setFontSize(11);
+          d.text(t + "  (" + fd(today()) + ")", 14, 23);
+          d.autoTable({
+            head: [h],
+            body: r.map((x) => x.map((y) => String(y).replace(/₨/g, "Rs."))),
+            startY: 28,
+            headStyles: { fillColor: [37, 99, 235] },
+          });
+          d.save(t.replace(/\W+/g, "_") + ".pdf");
+        } catch (e) {
+          toast("PDF failed; opening print", "e");
+          print();
+        }
+      }
+      // ---------- settings
+      V.set = () => {
+        const s = db.set;
+        return `<h2>Settings</h2><div class="card"><form id="sf"><div class="fg"><div><label>Teacher name</label><input name="name" value="${esc(
+          s.name
+        )}"></div><div><label>Tuition name</label><input name="center" value="${esc(
+          s.center
+        )}" required></div><div><label>Phone</label><input name="phone" value="${esc(
+          s.phone
+        )}"></div><div><label>Currency</label><input value="NPR (Rs.)" disabled></div><div class="w"><label>Address</label><input name="addr" value="${esc(
+          s.addr
+        )}"></div><div><label>Profile photo</label><input type="file" name="photo" accept="image/*"></div><div><label>Theme</label><select name="theme"><option ${
+          s.theme == "light" ? "selected" : ""
+        }>light</option><option ${
+          s.theme == "dark" ? "selected" : ""
+        }>dark</option></select></div></div><div class="bar" style="margin-top:14px">${
+          s.photo ? `<img class="av" src="${s.photo}" alt="">` : ""
+        }<button class="btn">Save settings</button></div></form></div>
+<div class="card"><h3>Data</h3><div class="bar"><button class="btn" onclick="expJ()">Export all data (JSON)</button><label class="btn g" style="cursor:pointer">Import backup<input type="file" accept=".json" hidden onchange="impJ(this.files[0])"></label><button class="btn r" onclick="clr()">Clear all data</button></div></div>`;
+      };
+      P.set = () => {
+        $("#sf").onsubmit = (e) => {
+          e.preventDefault();
+          const f = $("#sf"),
+            s = db.set,
+            fin = (p) => {
+              if (p !== undefined) s.photo = p;
+              Object.assign(s, {
+                name: f.name.value.trim(),
+                center: f.center.value.trim(),
+                phone: f.phone.value.trim(),
+                addr: f.addr.value.trim(),
+                theme: f.theme.value,
+              });
+              save();
+              toast("Settings saved");
+              render();
+            };
+          f.photo.files[0] ? shrink(f.photo.files[0], fin) : fin();
+        };
+      };
+      function expJ() {
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(
+          new Blob([JSON.stringify(db, null, 1)], { type: "application/json" })
+        );
+        a.download = "tuition-backup-" + today() + ".json";
+        a.click();
+        toast("Backup downloaded");
+      }
+      function impJ(f) {
+        if (!f) return;
+        const r = new FileReader();
+        r.onload = () => {
+          try {
+            const o = JSON.parse(r.result);
+            if (!o || !Array.isArray(o.students)) throw 0;
+            ask("Replace all current data with this backup?", () => {
+              db = o;
+              fix2();
+              save();
+              toast("Backup restored");
+              render();
+            });
+          } catch (e) {
+            toast("Invalid backup file", "e");
+          }
+        };
+        r.readAsText(f);
+      }
+      function fix2() {
+        fixDb();
+      }
+      function clr() {
+        ask(
+          "This permanently erases ALL students, fees and records. Export a backup first if unsure.",
+          () => {
+            db = D0();
+            save();
+            toast("All data cleared");
+            render();
+          }
+        );
+      }
+      render();
+    </script>
+  </body>
+</html>
