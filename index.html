@@ -1241,7 +1241,7 @@
               );
             else if (f.t == "file") {
               o[f.k] = v[f.k] || "";
-              const fl = fm[f.k].files[0];
+              const fl = fm.elements[f.k].files[0];
               if (fl) {
                 pend++;
                 shrink(fl, (d) => {
@@ -1250,7 +1250,7 @@
                 });
               }
             } else {
-              let z = fm[f.k].value.trim();
+              let z = fm.elements[f.k].value.trim();
               o[f.k] = f.t == "number" ? +z || 0 : z;
             }
           });
@@ -1952,7 +1952,6 @@
                 [
                   "Exam",
                   "Subject",
-                  "Term",
                   "Date",
                   "Total",
                   "Pass",
@@ -1977,7 +1976,6 @@
                     return [
                       esc(e.name),
                       esc(e.subject),
-                      tm(e),
                       e.date,
                       e.total,
                       e.pass,
@@ -1992,29 +1990,57 @@
             : empty("📝", "No exams yet. Create an exam, then enter marks.")
         }</div>`;
       function exForm(id) {
-        const e = db.exams.find((x) => x.id == id);
+        const e = db.exams.find((x) => x.id == id),
+          std = e && TERMS.includes(tm(e));
         form(
           e ? "Edit exam" : "Create exam",
           [
-            { k: "name", l: "Exam name", r: 1 },
-            { k: "subject", l: "Subject", r: 1 },
             {
-              k: "term",
-              l: "Term",
+              k: "name",
+              l: "Exam name (term)",
               t: "select",
-              o: ["First Term", "Mid Term", "Second Term", "Final Term"].map(
-                (x) => [x, x]
-              ),
+              o: [
+                ...TERMS.map((x) => [x, x]),
+                ["__other", "Other (type manually)"],
+              ],
               d: "Final Term",
             },
+            { k: "custom", l: "Custom term name (e.g. Pre-Board)" },
+            { k: "subject", l: "Subject", r: 1 },
             { k: "date", l: "Exam date", t: "date", d: today(), r: 1 },
             { k: "total", l: "Total marks", t: "number", r: 1 },
             { k: "pass", l: "Passing marks", t: "number", r: 1 },
           ],
-          e,
+          e &&
+            Object.assign(
+              {},
+              e,
+              std ? { name: tm(e) } : { name: "__other", custom: tm(e) }
+            ),
           (o) => {
+            if (o.name == "__other") {
+              o.name = o.custom;
+              if (!o.name) return toast("Type the term name", "e");
+            }
+            delete o.custom;
             if (o.total <= 0 || o.pass > o.total)
               return toast("Check total and passing marks", "e");
+            o.term = o.name;
+            if (
+              db.exams.some(
+                (x) =>
+                  (!e || x.id != e.id) &&
+                  tm(x).toLowerCase() == tm(o).toLowerCase() &&
+                  x.subject.toLowerCase() == o.subject.toLowerCase()
+              )
+            )
+              return toast(
+                o.subject +
+                  " already has a " +
+                  tm(o) +
+                  " exam. Edit it instead.",
+                "e"
+              );
             if (e) Object.assign(e, o);
             else {
               o.id = uid();
@@ -2026,6 +2052,14 @@
             closeM();
             toast("Exam saved");
             render();
+          },
+          (fm) => {
+            const nm = fm.querySelector("[name=name]"),
+              cu = fm.querySelector("[name=custom]").closest("div"),
+              sh = () =>
+                (cu.style.display = nm.value == "__other" ? "" : "none");
+            nm.onchange = sh;
+            sh();
           }
         );
       }
@@ -2058,7 +2092,7 @@
         $("#mk").onsubmit = (ev) => {
           ev.preventDefault();
           for (const s of act()) {
-            const v = $("#mk")[s.id].value;
+            const v = $("#mk").elements[s.id].value;
             if (v === "") delete e.marks[s.id];
             else if (+v > e.total)
               return toast("Marks exceed total for " + s.name, "e");
@@ -2119,16 +2153,28 @@
         };
       };
       const TERMS = ["First Term", "Mid Term", "Second Term", "Final Term"],
-        tm = (e) =>
-          e.term == "Previous Term"
+        to = (t) => {
+          const i = TERMS.indexOf(t);
+          return i < 0 ? 2.5 : i;
+        },
+        tm = (e) => {
+          const n = String(e.name || "");
+          return /^\s*first\s*term/i.test(n)
             ? "First Term"
-            : TERMS.includes(e.term)
+            : /^\s*mid\s*term/i.test(n)
+            ? "Mid Term"
+            : /^\s*second\s*term/i.test(n)
+            ? "Second Term"
+            : /^\s*final\s*term/i.test(n)
+            ? "Final Term"
+            : e.term && e.term != "Previous Term"
             ? e.term
-            : "Final Term";
+            : n || "Final Term";
+        };
       const prevEx = (e) => {
         const sb = (x) =>
             x.id != e.id && x.subject.toLowerCase() == e.subject.toLowerCase(),
-          ti = (x) => TERMS.indexOf(tm(x)),
+          ti = (x) => to(tm(x)),
           c = db.exams
             .filter((x) => sb(x) && ti(x) < ti(e))
             .sort((a, b) => ti(b) - ti(a) || (b.date > a.date ? 1 : -1));
@@ -2208,7 +2254,9 @@
             "📝",
             "No exam marks entered for " + esc(s.name) + " yet."
           )}</div>`;
-        const PT = TERMS.slice(0, 3).filter((T) => ex.some((e) => tm(e) == T)),
+        const PT = [...new Set(ex.map(tm))]
+            .filter((T) => T != "Final Term")
+            .sort((a, b) => to(a) - to(b) || a.localeCompare(b)),
           F = ex
             .filter((e) => tm(e) == "Final Term")
             .sort((a, b) => a.subject.localeCompare(b.subject)),
@@ -2457,15 +2505,18 @@ ${mini([
             rows
           )}</div>`;
         };
-        return TERMS.map((T) => {
-          const g = l.filter((e) => tm(e) == T);
-          return g.length
-            ? `<h3 class="th">${T} <small style="color:var(--m);font-weight:400">· ${
-                g.length
-              } exam${g.length == 1 ? "" : "s"}</small></h3>` +
-                g.map(one).join("")
-            : "";
-        }).join("");
+        return [...new Set(l.map(tm))]
+          .sort((a, b) => to(a) - to(b) || a.localeCompare(b))
+          .map((T) => {
+            const g = l.filter((e) => tm(e) == T);
+            return g.length
+              ? `<h3 class="th">${T} <small style="color:var(--m);font-weight:400">· ${
+                  g.length
+                } exam${g.length == 1 ? "" : "s"}</small></h3>` +
+                  g.map(one).join("")
+              : "";
+          })
+          .join("");
       }
       function resCmp() {
         const L = [...db.exams].sort((a, b) => (a.date > b.date ? 1 : -1));
