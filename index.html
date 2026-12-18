@@ -943,6 +943,20 @@
         background: #054640;
         color: #e9fdf3;
       }
+      .wimg {
+        width: 100%;
+        display: block;
+        border-radius: 12px;
+        border: 1px solid var(--b);
+        background: #f1f5f9;
+        min-height: 120px;
+      }
+      .wnote {
+        font-size: 12px;
+        color: var(--m);
+        margin-top: 8px;
+        line-height: 1.5;
+      }
       .wprog {
         height: 6px;
         background: var(--b);
@@ -1655,6 +1669,7 @@
         ["hw", "Homework", "📚"],
         ["fin", "Income & Expenses", "📊"],
         ["rep", "Reports", "📄"],
+        ["wa", "Send Progress Report", "💬"],
         ["set", "Settings", "⚙️"],
       ];
       let page = "dash",
@@ -3249,7 +3264,7 @@ ${tbl(
               )}</option>`
           )
           .join("")}</select></div>
-<div class="bar noprint"><button class="btn" onclick="print()">Print</button><button class="btn g" onclick="pdf()">Download PDF</button></div><div id="ro"></div></div><div class="card noprint" id="wa"></div>`;
+<div class="bar noprint"><button class="btn" onclick="print()">Print</button><button class="btn g" onclick="pdf()">Download PDF</button></div><div id="ro"></div></div>`;
       const repF = () => {
         const T = Q.rt || RT[0];
         return [
@@ -3448,7 +3463,6 @@ ${tbl(
         const T = Q.rt || RT[0];
         $("#rs").disabled = ["Expense", "Profit/Loss"].includes(T);
         document.querySelectorAll("#main .bar .bs select").forEach((e) => (e.disabled = T == "Student List"));
-        waCard();
       };
       function pdf() {
         const [h, r] = rep(),
@@ -3596,12 +3610,13 @@ ${tbl(
         return n.startsWith(cc) && n.length > 10 ? n : cc + n;
       };
       const waOk = (n) => /^\d{10,15}$/.test(n),
+        wm = () => (Q.wm === undefined ? today().slice(0, 7) : Q.wm),
         wo = () => Q.wo || (Q.wo = { ex: 1, att: 1, fee: 1, hw: 1 }),
         waList = () => act().filter((s) => !Q.wc || s.grade == Q.wc);
       function waMsg(id) {
         const s = stu(id),
           o = wo(),
-          m = Q.rm || "",
+          m = wm(),
           t = db.set,
           L = [];
         L.push("*" + (t.center || "Tuition Center") + "* – Progress Report");
@@ -3638,7 +3653,7 @@ ${tbl(
           );
         }
         if (o.fee) {
-          const fs = db.fees.filter((f) => f.sid == id),
+          const fs = db.fees.filter((f) => f.sid == id && (!m || f.month == m)),
             dd = fs.filter((f) => due(f) > 0);
           L.push("", "💰 *Fees*");
           L.push(
@@ -3650,7 +3665,7 @@ ${tbl(
           );
         }
         if (o.hw) {
-          const h = db.hw.filter((x) => x.sids.includes(id) && hws(x, id) != "Completed");
+          const h = db.hw.filter((x) => x.sids.includes(id) && hws(x, id) != "Completed" && (!m || String(x.due).startsWith(m)));
           L.push("", "📚 *Homework*");
           L.push(
             h.length
@@ -3662,6 +3677,132 @@ ${tbl(
         if (t.phone) L.push(t.phone);
         return L.join("\n");
       }
+
+      // ---------- report card image (header first, details inside the card)
+      function waData(id) {
+        const s = stu(id), o = wo(), m = wm(), t = db.set, d = { s, t, m, ex: null, att: null, fee: null, hw: null };
+        if (o.ex) {
+          const ex = db.exams
+            .filter((e) => e.marks[id] !== undefined && (!m || e.date.startsWith(m)))
+            .sort((a, b) => to(tm(a)) - to(tm(b)) || (a.date > b.date ? 1 : -1))
+            .slice(-8);
+          const ob = ex.reduce((x, e) => x + e.marks[id], 0), tt = ex.reduce((x, e) => x + e.total, 0), p = tt ? (ob / tt) * 100 : 0;
+          d.ex = { rows: ex.map((e) => ({ sub: e.subject, term: tm(e), mk: e.marks[id], tot: e.total, pc: pcn(e, id), ok: e.marks[id] >= e.pass })), ob, tt, p, g: gr(p) };
+        }
+        if (o.att) {
+          const a = db.att.filter((x) => x.sid == id && (!m || x.date.startsWith(m))), c = (k) => a.filter((x) => x.st == k).length;
+          d.att = { n: a.length, P: c("P"), A: c("A"), L: c("L"), pc: a.length ? Math.round((c("P") / a.length) * 100) : 0 };
+        }
+        if (o.fee) {
+          const fs = db.fees.filter((f) => f.sid == id && (!m || f.month == m)), dd = fs.filter((f) => due(f) > 0);
+          d.fee = { none: !fs.length, amt: dd.reduce((x, f) => x + due(f), 0), months: dd.map((f) => fd(f.month)).join(", ") };
+        }
+        if (o.hw) {
+          const h = db.hw.filter((x) => x.sids.includes(id) && hws(x, id) != "Completed" && (!m || String(x.due).startsWith(m)));
+          d.hw = { list: h.slice(0, 5).map((x) => x.title + " (due " + fd(x.due) + ")"), more: Math.max(0, h.length - 5) };
+        }
+        return d;
+      }
+      async function waCardImg(id) {
+        const d = waData(id), s = d.s, t = d.t, W = 720, S = 2;
+        const F = 'system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Devanagari",sans-serif';
+        const pc = getComputedStyle(document.documentElement).getPropertyValue("--p").trim() || "#2563eb";
+        const img = s.photo ? await new Promise((r) => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = s.photo; }) : null;
+        const cv = document.createElement("canvas"), x = cv.getContext("2d");
+        const rr = (a, b, w, h, r, f, st) => {
+          x.beginPath(); x.moveTo(a + r, b); x.arcTo(a + w, b, a + w, b + h, r); x.arcTo(a + w, b + h, a, b + h, r); x.arcTo(a, b + h, a, b, r); x.arcTo(a, b, a + w, b, r); x.closePath();
+          if (f) { x.fillStyle = f; x.fill(); }
+          if (st) { x.strokeStyle = st; x.lineWidth = 1; x.stroke(); }
+        };
+        const tx = (str, a, b, font, col, al) => { x.font = font; x.fillStyle = col; x.textAlign = al || "left"; x.fillText(str, a, b); };
+        const cut = (str, w, font) => { x.font = font; str = String(str); while (str.length > 3 && x.measureText(str).width > w) str = str.slice(0, -2); return str; };
+        const wrap = (str, w, font) => {
+          x.font = font; const out = []; let l = "";
+          for (const wd of String(str).split(" ")) { const k = l ? l + " " + wd : wd; if (x.measureText(k).width > w && l) { out.push(l); l = wd; } else l = k; }
+          if (l) out.push(l); return out;
+        };
+        const paint = () => {
+          x.setTransform(S, 0, 0, S, 0, 0);
+          x.fillStyle = "#f1f5f9"; x.fillRect(0, 0, W, 5000);
+          // HEADER: tuition name first
+          const g = x.createLinearGradient(0, 0, W, 150); g.addColorStop(0, pc); g.addColorStop(1, "#1e293b");
+          x.fillStyle = g; x.fillRect(0, 0, W, 150);
+          tx("🎓 " + cut(t.center || "Tuition Center", W - 72, "800 30px " + F), 36, 62, "800 30px " + F, "#fff");
+          const sub = [t.addr, t.phone].filter(Boolean).join("  •  ");
+          if (sub) tx(cut(sub, W - 72, "14px " + F), 36, 90, "14px " + F, "rgba(255,255,255,.8)");
+          rr(36, 106, 158, 28, 14, "rgba(255,255,255,.2)");
+          tx("PROGRESS REPORT", 115, 125, "700 12px " + F, "#fff", "center");
+          let y = 168;
+          const card = (h, fn) => { rr(24, y, W - 48, h, 16, "#fff", "#e2e8f0"); fn(y); y += h + 14; };
+          const title = (str, y0) => tx(str, 48, y0 + 34, "700 17px " + F, "#0f172a");
+          // student
+          card(92, (y0) => {
+            x.save(); x.beginPath(); x.arc(84, y0 + 46, 28, 0, 7); x.clip();
+            if (img) x.drawImage(img, 56, y0 + 18, 56, 56); else { x.fillStyle = pc; x.fillRect(56, y0 + 18, 56, 56); tx((s.name || "?")[0].toUpperCase(), 84, y0 + 56, "700 26px " + F, "#fff", "center"); }
+            x.restore();
+            tx(cut(s.name, W - 220, "700 22px " + F), 128, y0 + 42, "700 22px " + F, "#0f172a");
+            tx([s.grade, d.m ? fd(d.m) : "All time"].filter(Boolean).join("  •  "), 128, y0 + 66, "14px " + F, "#64748b");
+            tx(fd(today()), W - 48, y0 + 42, "600 13px " + F, "#64748b", "right");
+          });
+          if (d.ex) {
+            const r = d.ex.rows, h = r.length ? 58 + r.length * 30 + 44 : 84;
+            card(h, (y0) => {
+              title("📝 Exam results", y0);
+              if (!r.length) return tx("No exam marks yet.", 48, y0 + 66, "14px " + F, "#64748b");
+              r.forEach((e, i) => {
+                const yy = y0 + 58 + i * 30;
+                x.fillStyle = i % 2 ? "#fff" : "#f8fafc"; x.fillRect(36, yy, W - 72, 30);
+                tx(cut(e.sub + " (" + e.term + ")", 300, "14px " + F), 48, yy + 20, "14px " + F, "#0f172a");
+                tx(e.mk + "/" + e.tot, 450, yy + 20, "600 14px " + F, "#0f172a", "right");
+                tx(e.pc.toFixed(1) + "%", 535, yy + 20, "14px " + F, "#64748b", "right");
+                tx(e.ok ? "Pass" : "Fail", W - 48, yy + 20, "700 13px " + F, e.ok ? "#16a34a" : "#dc2626", "right");
+              });
+              const yy = y0 + 58 + r.length * 30 + 10;
+              rr(36, yy, W - 72, 34, 10, "#eff6ff");
+              tx("Total " + d.ex.ob + "/" + d.ex.tt, 48, yy + 22, "700 14px " + F, pc);
+              tx(d.ex.p.toFixed(1) + "%  •  Grade " + d.ex.g, W - 48, yy + 22, "700 14px " + F, pc, "right");
+            });
+          }
+          if (d.att) card(d.att.n ? 112 : 72, (y0) => {
+            title("📅 Attendance", y0);
+            if (!d.att.n) return tx("No attendance recorded.", 48, y0 + 64, "14px " + F, "#64748b");
+            tx(d.att.pc + "%", W - 48, y0 + 34, "800 20px " + F, d.att.pc >= 75 ? "#16a34a" : "#d97706", "right");
+            rr(48, y0 + 50, W - 96, 10, 5, "#e2e8f0"); rr(48, y0 + 50, Math.max(10, ((W - 96) * d.att.pc) / 100), 10, 5, d.att.pc >= 75 ? "#16a34a" : "#d97706");
+            tx("Present " + d.att.P + "   •   Absent " + d.att.A + "   •   Leave " + d.att.L + "   (of " + d.att.n + (d.att.n == 1 ? " day)" : " days)"), 48, y0 + 88, "14px " + F, "#64748b");
+          });
+          if (d.fee) {
+            const f = d.fee, ok = !f.none && !f.amt, lines = f.none ? ["No fee record yet."] : ok ? ["All fees paid ✅"] : ["Pending " + R(f.amt)].concat(wrap(f.months, W - 120, "13px " + F));
+            card(56 + lines.length * 24 + 8, (y0) => {
+              title("💰 Fees", y0);
+              rr(48, y0 + 50, W - 96, lines.length * 24 + 8, 10, ok ? "#f0fdf4" : f.none ? "#f8fafc" : "#fffbeb");
+              lines.forEach((l, i) => tx(l, 60, y0 + 72 + i * 24, i ? "13px " + F : "700 15px " + F, ok ? "#16a34a" : f.none ? "#64748b" : i ? "#64748b" : "#b45309"));
+            });
+          }
+          if (d.hw) {
+            const l = d.hw.list.length ? d.hw.list.flatMap((z) => wrap("• " + z, W - 100, "14px " + F)).concat(d.hw.more ? ["+" + d.hw.more + " more"] : []) : ["No pending homework ✅"];
+            card(56 + l.length * 22 + 8, (y0) => {
+              title("📚 Homework (pending)", y0);
+              l.forEach((z, i) => tx(z, 48, y0 + 62 + i * 22, "14px " + F, d.hw.list.length ? "#0f172a" : "#16a34a"));
+            });
+          }
+          tx("Regards,", 36, y + 24, "14px " + F, "#64748b");
+          tx(t.name || t.center || "Teacher", 36, y + 46, "700 16px " + F, "#0f172a");
+          if (t.phone) tx(t.phone, 36, y + 66, "14px " + F, "#64748b");
+          y += 90;
+          return y;
+        };
+        cv.width = W * S; cv.height = 5000 * S;
+        const H = paint();
+        cv.width = W * S; cv.height = H * S;
+        paint();
+        return new Promise((r) => cv.toBlob(r, "image/png"));
+      }
+      const waCap = (id) => {
+        const t = db.set;
+        return waMsg(id).split("\n").slice(0, 3).join("\n") + "\n\nRegards,\n" + (t.name || t.center || "Teacher") + (t.phone ? "\n" + t.phone : "");
+      };
+      V.wa = () => `<h2>Send Progress Report</h2><div class="card noprint" id="wa"></div>`;
+      P.wa = () => waCard();
       function waCard() {
         const el = $("#wa");
         if (!el) return;
@@ -3671,15 +3812,14 @@ ${tbl(
           l = waList(),
           n = Object.keys(ws).filter((k) => ws[k] && stu(k)).length,
           all = l.length && l.every((s) => ws[s.id]);
-        el.innerHTML = `<div class="wa-h"><div class="wa-ic">💬</div><div><h3>Send progress report to parents</h3><small>WhatsApp opens with the message ready. You check it and press Send.</small></div></div>
+        el.innerHTML = `<div class="wa-h"><div class="wa-ic">💬</div><div><h3>Send progress report to parents</h3><small>A report card image (tuition header + details) is made for each parent. Share it on WhatsApp.</small></div></div>
 <div class="chips">${[["ex", "📝 Exams"], ["att", "📅 Attendance"], ["fee", "💰 Fees"], ["hw", "📚 Homework"]]
           .map(
             (x) =>
               `<label class="chip ${o[x[0]] ? "on" : ""}"><input type="checkbox" hidden ${o[x[0]] ? "checked" : ""} onchange="wo().${x[0]}=this.checked?1:0;this.parentNode.classList.toggle('on',this.checked)">${x[1]}</label>`
           )
-          .join("")}<span class="chip" style="cursor:default;border-style:dashed">🗓️ ${
-          Q.rm ? fd(Q.rm) : "All time"
-        }</span></div>
+          .join("")}</div>
+<div class="bar" style="align-items:center"><span style="font-size:13px;color:var(--m)">🗓️ Period</span>${bsH(wm(), "m", "Q.wm=v;waCard()", "", 1)}<small style="color:var(--m)">Year = All → all time</small></div>
 <div class="bar"><select onchange="Q.wc=this.value;waCard()" style="flex:1"><option value="">All classes</option>${cl
           .map((c) => `<option ${Q.wc == c ? "selected" : ""}>${esc(c)}</option>`)
           .join("")}</select><button class="btn s g" onclick="waAll(${!all})">${
@@ -3732,38 +3872,58 @@ ${tbl(
           closeM();
           return toast("WhatsApp queue finished");
         }
-        const s = stu(WQ.l[WQ.i]),
-          num = waNum(s.gphone),
-          ok = s.gphone && waOk(num);
+        const idx = WQ.i, s = stu(WQ.l[idx]), num = waNum(s.gphone), ok = s.gphone && waOk(num);
         modal(
-          "Send via WhatsApp",
-          `<div class="wprog"><i style="width:${(WQ.i / WQ.l.length) * 100}%"></i></div><div class="wr" style="cursor:default;margin-bottom:12px">${
-            s.photo
-              ? `<img class="av" src="${s.photo}" alt="">`
-              : `<div class="av">${esc((s.name || "?")[0].toUpperCase())}</div>`
-          }<div class="mi"><b>${esc(s.name)}</b><small>${esc(s.grade)} · Parent: ${esc(
-            s.guardian || "–"
-          )}</small><br><small>${
+          "Send report card",
+          `<div class="wprog"><i style="width:${(idx / WQ.l.length) * 100}%"></i></div><div class="wr" style="cursor:default;margin-bottom:12px">${
+            s.photo ? `<img class="av" src="${s.photo}" alt="">` : `<div class="av">${esc((s.name || "?")[0].toUpperCase())}</div>`
+          }<div class="mi"><b>${esc(s.name)}</b><small>${esc(s.grade)} · Parent: ${esc(s.guardian || "–")}</small><br><small>${
             ok ? "+" + num : '<span style="color:var(--no)">No valid phone number. Edit the student first.</span>'
-          }</small></div><span class="tag">${WQ.i + 1} of ${
-            WQ.l.length
-          }</span></div><label style="font-size:13px;color:var(--m)">Message preview (you can edit it)</label><textarea id="wat" class="wbub" rows="13">${esc(
-            waMsg(s.id)
-          )}</textarea><div class="bar" style="margin:12px 0 0"><button class="btn wa" id="wasend" ${
-            ok ? "" : "disabled"
-          }>💬 Open WhatsApp</button><button class="btn g" id="waskip">Skip</button></div>`
+          }</small></div><span class="tag">${idx + 1} of ${WQ.l.length}</span></div>
+<img id="wacard" class="wimg" alt="Report card preview">
+<label style="font-size:13px;color:var(--m);display:block;margin-top:12px">Caption (you can edit it)</label><textarea id="wat" class="wbub" rows="5">${esc(waCap(s.id))}</textarea>
+<div class="bar" style="margin:12px 0 0"><button class="btn wa" id="wash" disabled>📤 Share card</button><button class="btn g" id="wasv" disabled>⬇️ Save + open chat</button><button class="btn g" id="waskip">Skip</button></div>
+<div class="wnote">Phone: tap <b>Share card</b>, choose WhatsApp, then the parent's chat. Computer: <b>Save + open chat</b> downloads the image and opens the parent's chat, then attach the image.</div>`
         );
-        $("#wasend").onclick = () => {
-          window.open("https://wa.me/" + num + "?text=" + encodeURIComponent($("#wat").value), "_blank");
-          log("WhatsApp report opened for " + s.name);
-          save();
-          WQ.i++;
-          waStep();
+        let blob = null;
+        const next = () => { WQ.i++; waStep(); };
+        const fname = () => (db.set.center || "Tuition") + " - " + s.name + " - Report.png";
+        waCardImg(s.id).then((b) => {
+          if (WQ.i !== idx || !$("#wacard")) return;
+          blob = b;
+          $("#wacard").src = URL.createObjectURL(b);
+          $("#wash").disabled = false;
+          $("#wasv").disabled = !ok;
+        });
+        const openChat = () => window.open("https://wa.me/" + num + "?text=" + encodeURIComponent($("#wat").value), "_blank");
+        const saveImg = () => {
+          const a = document.createElement("a");
+          a.href = URL.createObjectURL(blob); a.download = fname();
+          document.body.appendChild(a); a.click(); a.remove();
         };
-        $("#waskip").onclick = () => {
-          WQ.i++;
-          waStep();
+        $("#wash").onclick = async () => {
+          if (!blob) return;
+          const file = new File([blob], fname(), { type: "image/png" });
+          if (navigator.canShare && navigator.canShare({ files: [file] })) {
+            try {
+              await navigator.share({ files: [file], text: $("#wat").value });
+            } catch (e) {
+              if (e && e.name === "AbortError") return;
+              return toast("Share failed. Use Save + open chat.", "e");
+            }
+            log("Report card shared for " + s.name); save(); next();
+          } else {
+            toast("Sharing not supported here. Saving image and opening chat.");
+            saveImg(); if (ok) openChat();
+            log("Report card saved for " + s.name); save(); next();
+          }
         };
+        $("#wasv").onclick = () => {
+          if (!blob) return;
+          saveImg(); openChat();
+          log("Report card saved + chat opened for " + s.name); save(); next();
+        };
+        $("#waskip").onclick = next;
       }
       // ---------- settings
       V.set = () => {
