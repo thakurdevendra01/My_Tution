@@ -3812,7 +3812,7 @@ ${tbl(
           l = waList(),
           n = Object.keys(ws).filter((k) => ws[k] && stu(k)).length,
           all = l.length && l.every((s) => ws[s.id]);
-        el.innerHTML = `<div class="wa-h"><div class="wa-ic">💬</div><div><h3>Send progress report to parents</h3><small>A report card image (tuition header + details) is made for each parent. Share it on WhatsApp.</small></div></div>
+        el.innerHTML = `<div class="wa-h"><div class="wa-ic">💬</div><div><h3>Send progress report to parents</h3><small>Pick students, press Send. Each parent's WhatsApp chat opens on their number. You check it and press Send.</small></div></div>
 <div class="chips">${[["ex", "📝 Exams"], ["att", "📅 Attendance"], ["fee", "💰 Fees"], ["hw", "📚 Homework"]]
           .map(
             (x) =>
@@ -3874,54 +3874,68 @@ ${tbl(
         }
         const idx = WQ.i, s = stu(WQ.l[idx]), num = waNum(s.gphone), ok = s.gphone && waOk(num);
         modal(
-          "Send report card",
+          "Send to parent",
           `<div class="wprog"><i style="width:${(idx / WQ.l.length) * 100}%"></i></div><div class="wr" style="cursor:default;margin-bottom:12px">${
             s.photo ? `<img class="av" src="${s.photo}" alt="">` : `<div class="av">${esc((s.name || "?")[0].toUpperCase())}</div>`
           }<div class="mi"><b>${esc(s.name)}</b><small>${esc(s.grade)} · Parent: ${esc(s.guardian || "–")}</small><br><small>${
             ok ? "+" + num : '<span style="color:var(--no)">No valid phone number. Edit the student first.</span>'
           }</small></div><span class="tag">${idx + 1} of ${WQ.l.length}</span></div>
-<img id="wacard" class="wimg" alt="Report card preview">
-<label style="font-size:13px;color:var(--m);display:block;margin-top:12px">Caption (you can edit it)</label><textarea id="wat" class="wbub" rows="5">${esc(waCap(s.id))}</textarea>
-<div class="bar" style="margin:12px 0 0"><button class="btn wa" id="wash" disabled>📤 Share card</button><button class="btn g" id="wasv" disabled>⬇️ Save + open chat</button><button class="btn g" id="waskip">Skip</button></div>
-<div class="wnote">Phone: tap <b>Share card</b>, choose WhatsApp, then the parent's chat. Computer: <b>Save + open chat</b> downloads the image and opens the parent's chat, then attach the image.</div>`
+<div class="chips"><label class="chip on" id="wm1">🖼️ Image card</label><label class="chip" id="wm2">📝 Full text</label></div>
+<img id="wacard" class="wimg" alt="Report card preview" style="margin-top:10px">
+<label style="font-size:13px;color:var(--m);display:block;margin-top:12px" id="walab">Caption (you can edit it)</label><textarea id="wat" class="wbub" rows="5">${esc(waCap(s.id))}</textarea>
+<div class="bar" style="margin:12px 0 0"><button class="btn wa" id="wago" ${ok ? "" : "disabled"}>💬 Open WhatsApp</button><button class="btn g" id="wasv" disabled>⬇️ Save image</button><button class="btn g" id="waskip">Skip</button></div>
+<div class="wnote" id="wanote"></div>`
         );
-        let blob = null;
+        let blob = null, mode = "img";
         const next = () => { WQ.i++; waStep(); };
         const fname = () => (db.set.center || "Tuition") + " - " + s.name + " - Report.png";
+        const note = () =>
+          ($("#wanote").innerHTML = mode == "img"
+            ? "This parent's WhatsApp chat opens automatically. The card image is copied: <b>paste it in the chat</b> (Ctrl+V, or long-press → Paste), then press <b>Send</b>."
+            : "This parent's WhatsApp chat opens with the full report typed in. Just press <b>Send</b>.");
+        note();
+        const setMode = (m) => {
+          mode = m;
+          $("#wm1").classList.toggle("on", m == "img");
+          $("#wm2").classList.toggle("on", m == "txt");
+          $("#wacard").style.display = m == "img" ? "" : "none";
+          $("#wasv").style.display = m == "img" ? "" : "none";
+          $("#walab").textContent = m == "img" ? "Caption (you can edit it)" : "Message (you can edit it)";
+          $("#wat").rows = m == "img" ? 5 : 13;
+          $("#wat").value = m == "img" ? waCap(s.id) : waMsg(s.id);
+          note();
+        };
+        $("#wm1").onclick = () => setMode("img");
+        $("#wm2").onclick = () => setMode("txt");
         waCardImg(s.id).then((b) => {
           if (WQ.i !== idx || !$("#wacard")) return;
           blob = b;
           $("#wacard").src = URL.createObjectURL(b);
-          $("#wash").disabled = false;
-          $("#wasv").disabled = !ok;
+          $("#wasv").disabled = false;
         });
-        const openChat = () => window.open("https://wa.me/" + num + "?text=" + encodeURIComponent($("#wat").value), "_blank");
         const saveImg = () => {
           const a = document.createElement("a");
           a.href = URL.createObjectURL(blob); a.download = fname();
           document.body.appendChild(a); a.click(); a.remove();
         };
-        $("#wash").onclick = async () => {
-          if (!blob) return;
-          const file = new File([blob], fname(), { type: "image/png" });
-          if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        $("#wasv").onclick = () => blob && saveImg();
+        $("#wago").onclick = () => {
+          const url = "https://wa.me/" + num + "?text=" + encodeURIComponent($("#wat").value);
+          if (mode == "img" && blob) {
+            let cp = Promise.resolve(false);
             try {
-              await navigator.share({ files: [file], text: $("#wat").value });
-            } catch (e) {
-              if (e && e.name === "AbortError") return;
-              return toast("Share failed. Use Save + open chat.", "e");
-            }
-            log("Report card shared for " + s.name); save(); next();
-          } else {
-            toast("Sharing not supported here. Saving image and opening chat.");
-            saveImg(); if (ok) openChat();
-            log("Report card saved for " + s.name); save(); next();
-          }
-        };
-        $("#wasv").onclick = () => {
-          if (!blob) return;
-          saveImg(); openChat();
-          log("Report card saved + chat opened for " + s.name); save(); next();
+              if (navigator.clipboard && window.ClipboardItem)
+                cp = navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]).then(() => true, () => false);
+            } catch (e) {}
+            window.open(url, "_blank");
+            cp.then((okc) => {
+              if (okc) toast("Card image copied. Paste it in the chat and press Send.");
+              else { saveImg(); toast("Image saved. Attach it in the chat and press Send.", "e"); }
+            });
+          } else window.open(url, "_blank");
+          log("WhatsApp report opened for " + s.name);
+          save();
+          next();
         };
         $("#waskip").onclick = next;
       }
