@@ -818,6 +818,144 @@
       .zi {
         cursor: zoom-in;
       }
+      .btn:disabled {
+        opacity: 0.45;
+        cursor: not-allowed;
+        filter: none;
+      }
+      .btn.wa {
+        background: #25d366;
+        color: #fff;
+        box-shadow: 0 3px 10px rgba(37, 211, 102, 0.3);
+      }
+      .wa-h {
+        display: flex;
+        gap: 12px;
+        align-items: center;
+        margin-bottom: 14px;
+      }
+      .wa-h h3 {
+        margin: 0;
+      }
+      .wa-h small {
+        color: var(--m);
+      }
+      .wa-ic {
+        width: 46px;
+        height: 46px;
+        border-radius: 14px;
+        background: #25d366;
+        display: grid;
+        place-items: center;
+        font-size: 24px;
+        flex: none;
+      }
+      .chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-bottom: 12px;
+      }
+      .chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 6px 12px;
+        border: 1px solid var(--b);
+        border-radius: 99px;
+        cursor: pointer;
+        font-size: 13px;
+        color: var(--m);
+        background: var(--c);
+        user-select: none;
+      }
+      .chip.on {
+        background: rgba(37, 211, 102, 0.14);
+        border-color: #25d366;
+        color: #128c7e;
+        font-weight: 600;
+      }
+      .wl {
+        display: grid;
+        gap: 10px;
+        grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+      }
+      .wr {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        border: 1px solid var(--b);
+        border-radius: 14px;
+        padding: 10px 12px;
+        background: var(--c);
+        cursor: pointer;
+        transition: 0.15s;
+      }
+      .wr.sel {
+        border-color: #25d366;
+        background: rgba(37, 211, 102, 0.08);
+      }
+      .wr > input {
+        width: 18px;
+        height: 18px;
+        accent-color: #25d366;
+        flex: none;
+      }
+      .wr .av {
+        width: 40px;
+        height: 40px;
+        font-size: 16px;
+        box-shadow: none;
+      }
+      .wr .mi {
+        flex: 1;
+        min-width: 0;
+      }
+      .wr .mi b {
+        display: block;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .wr .mi small {
+        color: var(--m);
+      }
+      .wbar {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        margin-top: 14px;
+        padding-top: 12px;
+        border-top: 1px solid var(--b);
+      }
+      .wbub {
+        background: #dcf8c6;
+        color: #111;
+        border: 0;
+        border-radius: 14px 14px 14px 3px;
+        padding: 12px 14px;
+        line-height: 1.5;
+        margin-top: 4px;
+      }
+      [data-theme="dark"] .wbub {
+        background: #054640;
+        color: #e9fdf3;
+      }
+      .wprog {
+        height: 6px;
+        background: var(--b);
+        border-radius: 9px;
+        overflow: hidden;
+        margin-bottom: 12px;
+      }
+      .wprog i {
+        display: block;
+        height: 100%;
+        background: #25d366;
+        transition: width 0.3s;
+      }
       .ph {
         display: flex;
         gap: 12px;
@@ -1876,19 +2014,10 @@
           Q.ad || today(),
           "d",
           ""
-        )}</span><button class="btn" onclick="Q.ad=document.querySelector('#adp input').value;P.att()">Filter</button><button class="btn g" onclick="Q.ad=today();render()">Today</button></div><div class="card" id="ad1"></div><div class="card"><h3 id="amh">Monthly attendance report</h3><div class="bar"><span id="amp">${bsH(
-          Q.am || "",
-          "m",
-          "",
-          "",
-          "Year"
-        )}</span><button class="btn" onclick="Q.am=document.querySelector('#amp input').value;P.att()">Filter</button><button class="btn g" onclick="Q.am='';render()">Clear</button></div><div id="ad2"></div></div>`;
+        )}</span><button class="btn" onclick="Q.ad=document.querySelector('#adp input').value;P.att()">Filter</button><button class="btn g" onclick="Q.ad=today();render()">Today</button></div><div class="card" id="ad1"></div>`;
       P.att = () => {
         const d = Q.ad || today(),
-          m = Q.am || "",
           l = act();
-        $("#amh").textContent =
-          "Monthly attendance report" + (m ? " – " + fd(m) : "");
         $("#ad1").innerHTML = l.length
           ? tbl(
               ["Student", "Mark for " + fd(d)],
@@ -1914,28 +2043,6 @@
               })
             )
           : empty("✅", "Add active students to take attendance.");
-        $("#ad2").innerHTML = !m
-          ? empty(
-              "📅",
-              "Select a year and month above, then press Filter to see the monthly attendance report."
-            )
-          : tbl(
-          ["Student", "Present", "Absent", "Leave", "%"],
-          db.students.map((s) => {
-            const a = db.att.filter(
-                (x) => x.sid == s.id && x.date.startsWith(m)
-              ),
-              c = (k) => a.filter((x) => x.st == k).length;
-            return [
-              esc(s.name),
-              c("P"),
-              c("A"),
-              c("L"),
-              a.length ? Math.round((c("P") / a.length) * 100) + "%" : "–",
-            ];
-          }),
-          "No students."
-        );
       };
       function mark(sid, d, st) {
         let r = db.att.find((a) => a.sid == sid && a.date == d);
@@ -3562,33 +3669,44 @@ ${tbl(
           ws = Q.ws || (Q.ws = {}),
           cl = [...new Set([...db.classes, ...db.students.map((s) => s.grade)].filter(Boolean))],
           l = waList(),
-          n = Object.keys(ws).filter((k) => ws[k] && stu(k)).length;
-        el.innerHTML = `<h3>📲 Send progress report to parents (WhatsApp)</h3><p style="color:var(--m);margin:0 0 10px">Each parent gets only their own child's report. WhatsApp opens with the message ready on the saved parent phone number; you check it and press Send there. Exams and attendance follow the Month filter above (${
-          Q.rm ? fd(Q.rm) : "all time"
-        }).</p><div class="bar wf">${[["ex", "Exams"], ["att", "Attendance"], ["fee", "Fees"], ["hw", "Homework"]]
+          n = Object.keys(ws).filter((k) => ws[k] && stu(k)).length,
+          all = l.length && l.every((s) => ws[s.id]);
+        el.innerHTML = `<div class="wa-h"><div class="wa-ic">💬</div><div><h3>Send progress report to parents</h3><small>WhatsApp opens with the message ready. You check it and press Send.</small></div></div>
+<div class="chips">${[["ex", "📝 Exams"], ["att", "📅 Attendance"], ["fee", "💰 Fees"], ["hw", "📚 Homework"]]
           .map(
             (x) =>
-              `<label style="display:flex;gap:5px;align-items:center;color:var(--t)"><input type="checkbox" style="width:auto" ${o[x[0]] ? "checked" : ""} onchange="wo().${x[0]}=this.checked?1:0">${x[1]}</label>`
+              `<label class="chip ${o[x[0]] ? "on" : ""}"><input type="checkbox" hidden ${o[x[0]] ? "checked" : ""} onchange="wo().${x[0]}=this.checked?1:0;this.parentNode.classList.toggle('on',this.checked)">${x[1]}</label>`
           )
-          .join("")}<span class="sp"></span><select onchange="Q.wc=this.value;waCard()"><option value="">All classes</option>${cl
+          .join("")}<span class="chip" style="cursor:default;border-style:dashed">🗓️ ${
+          Q.rm ? fd(Q.rm) : "All time"
+        }</span></div>
+<div class="bar"><select onchange="Q.wc=this.value;waCard()" style="flex:1"><option value="">All classes</option>${cl
           .map((c) => `<option ${Q.wc == c ? "selected" : ""}>${esc(c)}</option>`)
-          .join("")}</select></div>${
+          .join("")}</select><button class="btn s g" onclick="waAll(${!all})">${
+          all ? "Clear selection" : "Select all"
+        }</button></div>${
           l.length
-            ? `<div class="tw"><table><tr><th><input type="checkbox" style="width:auto" title="Select all shown" ${
-                l.every((s) => ws[s.id]) ? "checked" : ""
-              } onchange="waAll(this.checked)"></th><th>Student</th><th>Class</th><th>Parent phone</th><th></th></tr>${l
+            ? `<div class="wl">${l
                 .map((s) => {
                   const nm = waNum(s.gphone),
                     ok = s.gphone && waOk(nm);
-                  return `<tr><td><input type="checkbox" style="width:auto" ${ws[s.id] ? "checked" : ""} onchange="waSel('${s.id}',this.checked)"></td><td>${esc(
-                    s.name
-                  )}</td><td>${esc(s.grade)}</td><td>${
-                    ok ? "+" + nm : '<span class="tag no">No valid phone</span>'
-                  }</td><td><button class="btn s" onclick="waGo(['${s.id}'])">Send</button></td></tr>`;
+                  return `<label class="wr ${ws[s.id] ? "sel" : ""}"><input type="checkbox" ${
+                    ws[s.id] ? "checked" : ""
+                  } onchange="waSel('${s.id}',this.checked)">${
+                    s.photo
+                      ? `<img class="av" src="${s.photo}" alt="">`
+                      : `<div class="av">${esc((s.name || "?")[0].toUpperCase())}</div>`
+                  }<div class="mi"><b>${esc(s.name)}</b><small>${esc(s.grade)} · ${
+                    ok ? "+" + nm : '<span style="color:var(--no)">No valid phone</span>'
+                  }</small></div><button type="button" class="btn s wa" ${
+                    ok ? "" : "disabled"
+                  } onclick="event.preventDefault();waGo(['${s.id}'])">Send</button></label>`;
                 })
-                .join("")}</table></div>`
+                .join("")}</div>`
             : empty("🎓", "No active students.")
-        }<div class="bar" style="margin:12px 0 0"><button class="btn" onclick="waBulk()">Send to selected (${n})</button></div>`;
+        }<div class="wbar"><span><b>${n}</b> student${n == 1 ? "" : "s"} selected</span><button class="btn wa" ${
+          n ? "" : "disabled"
+        } onclick="waBulk()">💬 Send to selected</button></div>`;
       }
       function waSel(id, v) {
         (Q.ws || (Q.ws = {}))[id] = v;
@@ -3618,16 +3736,22 @@ ${tbl(
           num = waNum(s.gphone),
           ok = s.gphone && waOk(num);
         modal(
-          "WhatsApp – student " + (WQ.i + 1) + " of " + WQ.l.length,
-          `<p style="margin:0 0 8px"><b>${esc(s.name)}</b> · ${esc(s.grade)}<br><small style="color:var(--m)">Parent: ${esc(
+          "Send via WhatsApp",
+          `<div class="wprog"><i style="width:${(WQ.i / WQ.l.length) * 100}%"></i></div><div class="wr" style="cursor:default;margin-bottom:12px">${
+            s.photo
+              ? `<img class="av" src="${s.photo}" alt="">`
+              : `<div class="av">${esc((s.name || "?")[0].toUpperCase())}</div>`
+          }<div class="mi"><b>${esc(s.name)}</b><small>${esc(s.grade)} · Parent: ${esc(
             s.guardian || "–"
-          )} · ${
-            ok ? "+" + num : '<span style="color:var(--no)">no valid phone number saved – edit the student first</span>'
-          }</small></p><textarea id="wat" rows="14">${esc(
+          )}</small><br><small>${
+            ok ? "+" + num : '<span style="color:var(--no)">No valid phone number. Edit the student first.</span>'
+          }</small></div><span class="tag">${WQ.i + 1} of ${
+            WQ.l.length
+          }</span></div><label style="font-size:13px;color:var(--m)">Message preview (you can edit it)</label><textarea id="wat" class="wbub" rows="13">${esc(
             waMsg(s.id)
-          )}</textarea><small style="color:var(--m)">You can edit the message before sending.</small><div class="bar" style="margin:12px 0 0"><button class="btn" id="wasend" ${
+          )}</textarea><div class="bar" style="margin:12px 0 0"><button class="btn wa" id="wasend" ${
             ok ? "" : "disabled"
-          }>Open WhatsApp</button><button class="btn g" id="waskip">Skip</button></div>`
+          }>💬 Open WhatsApp</button><button class="btn g" id="waskip">Skip</button></div>`
         );
         $("#wasend").onclick = () => {
           window.open("https://wa.me/" + num + "?text=" + encodeURIComponent($("#wat").value), "_blank");
