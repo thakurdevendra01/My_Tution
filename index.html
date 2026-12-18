@@ -3614,193 +3614,58 @@ ${tbl(
         wo = () => Q.wo || (Q.wo = { ex: 1, att: 1, fee: 1, hw: 1 }),
         waList = () => act().filter((s) => !Q.wc || s.grade == Q.wc);
       function waMsg(id) {
-        const s = stu(id),
-          o = wo(),
-          m = wm(),
-          t = db.set,
-          L = [];
-        L.push("*" + (t.center || "Tuition Center") + "* – Progress Report");
-        L.push("Student: *" + s.name + "*" + (s.grade ? " (" + s.grade + ")" : ""));
-        L.push("Date: " + fd(today()));
+        const s = stu(id), o = wo(), m = wm(), t = db.set, L = [], LN = "━━━━━━━━━━━━━━━━";
+        L.push(LN, "🎓 *" + (t.center || "Tuition Center").toUpperCase() + "*");
+        const sub = [t.addr ? "📍 " + t.addr : "", t.phone ? "📞 " + t.phone : ""].filter(Boolean).join("  ");
+        if (sub) L.push(sub);
+        L.push(LN, "📋 *PROGRESS REPORT*", "🗓️ Period: *" + (m ? fd(m) : "All time") + "*", "📆 Date: " + fd(today()), "");
+        L.push("👤 Student: *" + s.name + "*");
+        if (s.grade) L.push("🏫 Class: *" + s.grade + "*");
+        if (s.guardian) L.push("👨‍👩‍👧 Parent: " + s.guardian);
         if (o.ex) {
           const ex = db.exams
             .filter((e) => e.marks[id] !== undefined && (!m || e.date.startsWith(m)))
             .sort((a, b) => to(tm(a)) - to(tm(b)) || (a.date > b.date ? 1 : -1))
             .slice(-8);
-          L.push("", "📝 *Exam results*" + (m ? " (" + fd(m) + ")" : ""));
+          L.push("", LN, "📝 *EXAM RESULTS*", "");
           if (!ex.length) L.push("No exam marks yet.");
           else {
-            ex.forEach((e) =>
-              L.push(
-                "• " + e.subject + " (" + tm(e) + "): " + e.marks[id] + "/" + e.total +
-                  " – " + pcn(e, id).toFixed(1) + "% – " + (e.marks[id] >= e.pass ? "Pass" : "Fail")
-              )
-            );
-            const ob = ex.reduce((x, e) => x + e.marks[id], 0),
-              tt = ex.reduce((x, e) => x + e.total, 0),
-              p = tt ? (ob / tt) * 100 : 0;
-            L.push("Total: " + ob + "/" + tt + " (" + p.toFixed(1) + "%) · Grade " + gr(p));
+            ex.forEach((e, i) => {
+              const pass = e.marks[id] >= e.pass;
+              L.push((i + 1) + ". *" + e.subject + "* (" + tm(e) + ")", "    " + e.marks[id] + "/" + e.total + "  •  " + pcn(e, id).toFixed(1) + "%  •  " + (pass ? "✅ Pass" : "❌ Fail"));
+            });
+            const ob = ex.reduce((x, e) => x + e.marks[id], 0), tt = ex.reduce((x, e) => x + e.total, 0), p = tt ? (ob / tt) * 100 : 0;
+            L.push("", "📊 *Total: " + ob + "/" + tt + "  (" + p.toFixed(1) + "%)  Grade " + gr(p) + "*");
           }
-        }
-        if (o.att) {
-          const a = db.att.filter((x) => x.sid == id && (!m || x.date.startsWith(m))),
-            c = (k) => a.filter((x) => x.st == k).length;
-          L.push("", "📅 *Attendance*" + (m ? " (" + fd(m) + ")" : ""));
-          L.push(
-            a.length
-              ? Math.round((c("P") / a.length) * 100) + "% – Present " + c("P") + ", Absent " + c("A") + ", Leave " + c("L") + " (of " + a.length + (a.length == 1 ? " day)" : " days)")
-              : "No attendance recorded."
-          );
-        }
-        if (o.fee) {
-          const fs = db.fees.filter((f) => f.sid == id && (!m || f.month == m)),
-            dd = fs.filter((f) => due(f) > 0);
-          L.push("", "💰 *Fees*");
-          L.push(
-            !fs.length
-              ? "No fee record yet."
-              : dd.length
-              ? "Pending " + R(dd.reduce((x, f) => x + due(f), 0)) + " (" + dd.map((f) => fd(f.month)).join(", ") + ")"
-              : "All fees paid ✅"
-          );
-        }
-        if (o.hw) {
-          const h = db.hw.filter((x) => x.sids.includes(id) && hws(x, id) != "Completed" && (!m || String(x.due).startsWith(m)));
-          L.push("", "📚 *Homework*");
-          L.push(
-            h.length
-              ? "Pending: " + h.slice(0, 5).map((x) => x.title + " (due " + fd(x.due) + ")").join("; ") + (h.length > 5 ? " +" + (h.length - 5) + " more" : "")
-              : "No pending homework ✅"
-          );
-        }
-        L.push("", "Regards,", t.name || t.center || "Teacher");
-        if (t.phone) L.push(t.phone);
-        return L.join("\n");
-      }
-
-      // ---------- report card image (header first, details inside the card)
-      function waData(id) {
-        const s = stu(id), o = wo(), m = wm(), t = db.set, d = { s, t, m, ex: null, att: null, fee: null, hw: null };
-        if (o.ex) {
-          const ex = db.exams
-            .filter((e) => e.marks[id] !== undefined && (!m || e.date.startsWith(m)))
-            .sort((a, b) => to(tm(a)) - to(tm(b)) || (a.date > b.date ? 1 : -1))
-            .slice(-8);
-          const ob = ex.reduce((x, e) => x + e.marks[id], 0), tt = ex.reduce((x, e) => x + e.total, 0), p = tt ? (ob / tt) * 100 : 0;
-          d.ex = { rows: ex.map((e) => ({ sub: e.subject, term: tm(e), mk: e.marks[id], tot: e.total, pc: pcn(e, id), ok: e.marks[id] >= e.pass })), ob, tt, p, g: gr(p) };
         }
         if (o.att) {
           const a = db.att.filter((x) => x.sid == id && (!m || x.date.startsWith(m))), c = (k) => a.filter((x) => x.st == k).length;
-          d.att = { n: a.length, P: c("P"), A: c("A"), L: c("L"), pc: a.length ? Math.round((c("P") / a.length) * 100) : 0 };
+          L.push("", LN, "📅 *ATTENDANCE*", "");
+          if (!a.length) L.push("No attendance recorded.");
+          else L.push("✅ Present: " + c("P") + "    ❌ Absent: " + c("A") + "    🟡 Leave: " + c("L"), "📈 *" + Math.round((c("P") / a.length) * 100) + "%*  (of " + a.length + (a.length == 1 ? " day)" : " days)"));
         }
         if (o.fee) {
           const fs = db.fees.filter((f) => f.sid == id && (!m || f.month == m)), dd = fs.filter((f) => due(f) > 0);
-          d.fee = { none: !fs.length, amt: dd.reduce((x, f) => x + due(f), 0), months: dd.map((f) => fd(f.month)).join(", ") };
+          L.push("", LN, "💰 *FEES*", "");
+          if (!fs.length) L.push("No fee record yet.");
+          else if (dd.length) L.push("⚠️ Pending: *" + R(dd.reduce((x, f) => x + due(f), 0)) + "*", "Months: " + dd.map((f) => fd(f.month)).join(", "));
+          else L.push("✅ All fees paid");
         }
         if (o.hw) {
           const h = db.hw.filter((x) => x.sids.includes(id) && hws(x, id) != "Completed" && (!m || String(x.due).startsWith(m)));
-          d.hw = { list: h.slice(0, 5).map((x) => x.title + " (due " + fd(x.due) + ")"), more: Math.max(0, h.length - 5) };
+          L.push("", LN, "📚 *HOMEWORK (pending)*", "");
+          if (!h.length) L.push("✅ No pending homework");
+          else {
+            h.slice(0, 5).forEach((x) => L.push("• " + x.title + " – due " + fd(x.due)));
+            if (h.length > 5) L.push("+" + (h.length - 5) + " more");
+          }
         }
-        return d;
+        L.push("", LN, "🙏 Regards,", "*" + (t.name || t.center || "Teacher") + "*");
+        if (t.phone) L.push("📞 " + t.phone);
+        L.push(LN);
+        return L.join("\n");
       }
-      async function waCardImg(id) {
-        const d = waData(id), s = d.s, t = d.t, W = 720, S = 2;
-        const F = 'system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Devanagari",sans-serif';
-        const pc = getComputedStyle(document.documentElement).getPropertyValue("--p").trim() || "#2563eb";
-        const img = s.photo ? await new Promise((r) => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = s.photo; }) : null;
-        const cv = document.createElement("canvas"), x = cv.getContext("2d");
-        const rr = (a, b, w, h, r, f, st) => {
-          x.beginPath(); x.moveTo(a + r, b); x.arcTo(a + w, b, a + w, b + h, r); x.arcTo(a + w, b + h, a, b + h, r); x.arcTo(a, b + h, a, b, r); x.arcTo(a, b, a + w, b, r); x.closePath();
-          if (f) { x.fillStyle = f; x.fill(); }
-          if (st) { x.strokeStyle = st; x.lineWidth = 1; x.stroke(); }
-        };
-        const tx = (str, a, b, font, col, al) => { x.font = font; x.fillStyle = col; x.textAlign = al || "left"; x.fillText(str, a, b); };
-        const cut = (str, w, font) => { x.font = font; str = String(str); while (str.length > 3 && x.measureText(str).width > w) str = str.slice(0, -2); return str; };
-        const wrap = (str, w, font) => {
-          x.font = font; const out = []; let l = "";
-          for (const wd of String(str).split(" ")) { const k = l ? l + " " + wd : wd; if (x.measureText(k).width > w && l) { out.push(l); l = wd; } else l = k; }
-          if (l) out.push(l); return out;
-        };
-        const paint = () => {
-          x.setTransform(S, 0, 0, S, 0, 0);
-          x.fillStyle = "#f1f5f9"; x.fillRect(0, 0, W, 5000);
-          // HEADER: tuition name first
-          const g = x.createLinearGradient(0, 0, W, 150); g.addColorStop(0, pc); g.addColorStop(1, "#1e293b");
-          x.fillStyle = g; x.fillRect(0, 0, W, 150);
-          tx("🎓 " + cut(t.center || "Tuition Center", W - 72, "800 30px " + F), 36, 62, "800 30px " + F, "#fff");
-          const sub = [t.addr, t.phone].filter(Boolean).join("  •  ");
-          if (sub) tx(cut(sub, W - 72, "14px " + F), 36, 90, "14px " + F, "rgba(255,255,255,.8)");
-          rr(36, 106, 158, 28, 14, "rgba(255,255,255,.2)");
-          tx("PROGRESS REPORT", 115, 125, "700 12px " + F, "#fff", "center");
-          let y = 168;
-          const card = (h, fn) => { rr(24, y, W - 48, h, 16, "#fff", "#e2e8f0"); fn(y); y += h + 14; };
-          const title = (str, y0) => tx(str, 48, y0 + 34, "700 17px " + F, "#0f172a");
-          // student
-          card(92, (y0) => {
-            x.save(); x.beginPath(); x.arc(84, y0 + 46, 28, 0, 7); x.clip();
-            if (img) x.drawImage(img, 56, y0 + 18, 56, 56); else { x.fillStyle = pc; x.fillRect(56, y0 + 18, 56, 56); tx((s.name || "?")[0].toUpperCase(), 84, y0 + 56, "700 26px " + F, "#fff", "center"); }
-            x.restore();
-            tx(cut(s.name, W - 220, "700 22px " + F), 128, y0 + 42, "700 22px " + F, "#0f172a");
-            tx([s.grade, d.m ? fd(d.m) : "All time"].filter(Boolean).join("  •  "), 128, y0 + 66, "14px " + F, "#64748b");
-            tx(fd(today()), W - 48, y0 + 42, "600 13px " + F, "#64748b", "right");
-          });
-          if (d.ex) {
-            const r = d.ex.rows, h = r.length ? 58 + r.length * 30 + 44 : 84;
-            card(h, (y0) => {
-              title("📝 Exam results", y0);
-              if (!r.length) return tx("No exam marks yet.", 48, y0 + 66, "14px " + F, "#64748b");
-              r.forEach((e, i) => {
-                const yy = y0 + 58 + i * 30;
-                x.fillStyle = i % 2 ? "#fff" : "#f8fafc"; x.fillRect(36, yy, W - 72, 30);
-                tx(cut(e.sub + " (" + e.term + ")", 300, "14px " + F), 48, yy + 20, "14px " + F, "#0f172a");
-                tx(e.mk + "/" + e.tot, 450, yy + 20, "600 14px " + F, "#0f172a", "right");
-                tx(e.pc.toFixed(1) + "%", 535, yy + 20, "14px " + F, "#64748b", "right");
-                tx(e.ok ? "Pass" : "Fail", W - 48, yy + 20, "700 13px " + F, e.ok ? "#16a34a" : "#dc2626", "right");
-              });
-              const yy = y0 + 58 + r.length * 30 + 10;
-              rr(36, yy, W - 72, 34, 10, "#eff6ff");
-              tx("Total " + d.ex.ob + "/" + d.ex.tt, 48, yy + 22, "700 14px " + F, pc);
-              tx(d.ex.p.toFixed(1) + "%  •  Grade " + d.ex.g, W - 48, yy + 22, "700 14px " + F, pc, "right");
-            });
-          }
-          if (d.att) card(d.att.n ? 112 : 72, (y0) => {
-            title("📅 Attendance", y0);
-            if (!d.att.n) return tx("No attendance recorded.", 48, y0 + 64, "14px " + F, "#64748b");
-            tx(d.att.pc + "%", W - 48, y0 + 34, "800 20px " + F, d.att.pc >= 75 ? "#16a34a" : "#d97706", "right");
-            rr(48, y0 + 50, W - 96, 10, 5, "#e2e8f0"); rr(48, y0 + 50, Math.max(10, ((W - 96) * d.att.pc) / 100), 10, 5, d.att.pc >= 75 ? "#16a34a" : "#d97706");
-            tx("Present " + d.att.P + "   •   Absent " + d.att.A + "   •   Leave " + d.att.L + "   (of " + d.att.n + (d.att.n == 1 ? " day)" : " days)"), 48, y0 + 88, "14px " + F, "#64748b");
-          });
-          if (d.fee) {
-            const f = d.fee, ok = !f.none && !f.amt, lines = f.none ? ["No fee record yet."] : ok ? ["All fees paid ✅"] : ["Pending " + R(f.amt)].concat(wrap(f.months, W - 120, "13px " + F));
-            card(56 + lines.length * 24 + 8, (y0) => {
-              title("💰 Fees", y0);
-              rr(48, y0 + 50, W - 96, lines.length * 24 + 8, 10, ok ? "#f0fdf4" : f.none ? "#f8fafc" : "#fffbeb");
-              lines.forEach((l, i) => tx(l, 60, y0 + 72 + i * 24, i ? "13px " + F : "700 15px " + F, ok ? "#16a34a" : f.none ? "#64748b" : i ? "#64748b" : "#b45309"));
-            });
-          }
-          if (d.hw) {
-            const l = d.hw.list.length ? d.hw.list.flatMap((z) => wrap("• " + z, W - 100, "14px " + F)).concat(d.hw.more ? ["+" + d.hw.more + " more"] : []) : ["No pending homework ✅"];
-            card(56 + l.length * 22 + 8, (y0) => {
-              title("📚 Homework (pending)", y0);
-              l.forEach((z, i) => tx(z, 48, y0 + 62 + i * 22, "14px " + F, d.hw.list.length ? "#0f172a" : "#16a34a"));
-            });
-          }
-          tx("Regards,", 36, y + 24, "14px " + F, "#64748b");
-          tx(t.name || t.center || "Teacher", 36, y + 46, "700 16px " + F, "#0f172a");
-          if (t.phone) tx(t.phone, 36, y + 66, "14px " + F, "#64748b");
-          y += 90;
-          return y;
-        };
-        cv.width = W * S; cv.height = 5000 * S;
-        const H = paint();
-        cv.width = W * S; cv.height = H * S;
-        paint();
-        return new Promise((r) => cv.toBlob(r, "image/png"));
-      }
-      const waCap = (id) => {
-        const t = db.set;
-        return waMsg(id).split("\n").slice(0, 3).join("\n") + "\n\nRegards,\n" + (t.name || t.center || "Teacher") + (t.phone ? "\n" + t.phone : "");
-      };
+
       V.wa = () => `<h2>Send Progress Report</h2><div class="card noprint" id="wa"></div>`;
       P.wa = () => waCard();
       function waCard() {
@@ -3812,7 +3677,7 @@ ${tbl(
           l = waList(),
           n = Object.keys(ws).filter((k) => ws[k] && stu(k)).length,
           all = l.length && l.every((s) => ws[s.id]);
-        el.innerHTML = `<div class="wa-h"><div class="wa-ic">💬</div><div><h3>Send progress report to parents</h3><small>Pick students, press Send. Each parent's WhatsApp chat opens on their number. You check it and press Send.</small></div></div>
+        el.innerHTML = `<div class="wa-h"><div class="wa-ic">💬</div><div><h3>Send progress report to parents</h3><small>Pick students and press Send. Every parent's WhatsApp chat opens on their number with the report ready. Press WhatsApp's Send in each.</small></div></div>
 <div class="chips">${[["ex", "📝 Exams"], ["att", "📅 Attendance"], ["fee", "💰 Fees"], ["hw", "📚 Homework"]]
           .map(
             (x) =>
@@ -3862,82 +3727,39 @@ ${tbl(
         if (!ids.length) return toast("Select at least one student", "e");
         waGo(ids);
       }
-      let WQ = { l: [], i: 0 };
-      function waGo(ids) {
-        WQ = { l: ids.filter(stu), i: 0 };
-        waStep();
+      const waUrl = (s) => "https://wa.me/" + waNum(s.gphone) + "?text=" + encodeURIComponent(waMsg(s.id));
+      let WL = [];
+      function waOne(id) {
+        const s = stu(id), w = window.open(waUrl(s), "_blank");
+        if (!w) return false;
+        log("WhatsApp report opened for " + s.name);
+        WL = WL.filter((x) => x != id);
+        const b = document.getElementById("wo-" + id);
+        if (b) { b.textContent = "✅ Opened"; b.disabled = true; }
+        return true;
       }
-      function waStep() {
-        if (WQ.i >= WQ.l.length) {
-          closeM();
-          return toast("WhatsApp queue finished");
-        }
-        const idx = WQ.i, s = stu(WQ.l[idx]), num = waNum(s.gphone), ok = s.gphone && waOk(num);
+      function waRest() {
+        WL.slice().forEach((id) => waOne(id));
+        save();
+        if (!WL.length) { closeM(); toast("All parent chats opened. Press Send in each WhatsApp chat."); }
+      }
+      function waGo(ids) {
+        const all = ids.map(stu).filter(Boolean), good = all.filter((s) => s.gphone && waOk(waNum(s.gphone))), bad = all.length - good.length;
+        if (!good.length) return toast("No valid parent phone numbers", "e");
+        WL = good.map((s) => s.id);
+        const first = WL.slice();
+        first.forEach((id) => waOne(id));
+        save();
+        if (!WL.length) return toast("Opened " + good.length + " parent chat" + (good.length == 1 ? "" : "s") + (bad ? ". Skipped " + bad + " without a valid phone." : ". Press Send in each WhatsApp chat."));
         modal(
-          "Send to parent",
-          `<div class="wprog"><i style="width:${(idx / WQ.l.length) * 100}%"></i></div><div class="wr" style="cursor:default;margin-bottom:12px">${
-            s.photo ? `<img class="av" src="${s.photo}" alt="">` : `<div class="av">${esc((s.name || "?")[0].toUpperCase())}</div>`
-          }<div class="mi"><b>${esc(s.name)}</b><small>${esc(s.grade)} · Parent: ${esc(s.guardian || "–")}</small><br><small>${
-            ok ? "+" + num : '<span style="color:var(--no)">No valid phone number. Edit the student first.</span>'
-          }</small></div><span class="tag">${idx + 1} of ${WQ.l.length}</span></div>
-<div class="chips"><label class="chip on" id="wm1">🖼️ Image card</label><label class="chip" id="wm2">📝 Full text</label></div>
-<img id="wacard" class="wimg" alt="Report card preview" style="margin-top:10px">
-<label style="font-size:13px;color:var(--m);display:block;margin-top:12px" id="walab">Caption (you can edit it)</label><textarea id="wat" class="wbub" rows="5">${esc(waCap(s.id))}</textarea>
-<div class="bar" style="margin:12px 0 0"><button class="btn wa" id="wago" ${ok ? "" : "disabled"}>💬 Open WhatsApp</button><button class="btn g" id="wasv" disabled>⬇️ Save image</button><button class="btn g" id="waskip">Skip</button></div>
-<div class="wnote" id="wanote"></div>`
+          "Open remaining chats",
+          `<div class="wnote" style="margin:0 0 12px">Your browser opened only some chats. Allow pop-ups for this page, then press <b>Open all remaining</b>. Or tap <b>Open</b> on each one.${
+            bad ? " " + bad + " student" + (bad == 1 ? "" : "s") + " skipped (no valid phone)." : ""
+          }</div><button class="btn wa" onclick="waRest()">💬 Open all remaining (${WL.length})</button><div style="margin-top:12px">${WL.map((id) => {
+            const s = stu(id);
+            return `<div class="wr" style="cursor:default"><div class="mi"><b>${esc(s.name)}</b><small>${esc(s.grade)} · +${waNum(s.gphone)}</small></div><button class="btn s wa" id="wo-${id}" onclick="waOne('${id}')">Open</button></div>`;
+          }).join("")}</div>`
         );
-        let blob = null, mode = "img";
-        const next = () => { WQ.i++; waStep(); };
-        const fname = () => (db.set.center || "Tuition") + " - " + s.name + " - Report.png";
-        const note = () =>
-          ($("#wanote").innerHTML = mode == "img"
-            ? "This parent's WhatsApp chat opens automatically. The card image is copied: <b>paste it in the chat</b> (Ctrl+V, or long-press → Paste), then press <b>Send</b>."
-            : "This parent's WhatsApp chat opens with the full report typed in. Just press <b>Send</b>.");
-        note();
-        const setMode = (m) => {
-          mode = m;
-          $("#wm1").classList.toggle("on", m == "img");
-          $("#wm2").classList.toggle("on", m == "txt");
-          $("#wacard").style.display = m == "img" ? "" : "none";
-          $("#wasv").style.display = m == "img" ? "" : "none";
-          $("#walab").textContent = m == "img" ? "Caption (you can edit it)" : "Message (you can edit it)";
-          $("#wat").rows = m == "img" ? 5 : 13;
-          $("#wat").value = m == "img" ? waCap(s.id) : waMsg(s.id);
-          note();
-        };
-        $("#wm1").onclick = () => setMode("img");
-        $("#wm2").onclick = () => setMode("txt");
-        waCardImg(s.id).then((b) => {
-          if (WQ.i !== idx || !$("#wacard")) return;
-          blob = b;
-          $("#wacard").src = URL.createObjectURL(b);
-          $("#wasv").disabled = false;
-        });
-        const saveImg = () => {
-          const a = document.createElement("a");
-          a.href = URL.createObjectURL(blob); a.download = fname();
-          document.body.appendChild(a); a.click(); a.remove();
-        };
-        $("#wasv").onclick = () => blob && saveImg();
-        $("#wago").onclick = () => {
-          const url = "https://wa.me/" + num + "?text=" + encodeURIComponent($("#wat").value);
-          if (mode == "img" && blob) {
-            let cp = Promise.resolve(false);
-            try {
-              if (navigator.clipboard && window.ClipboardItem)
-                cp = navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]).then(() => true, () => false);
-            } catch (e) {}
-            window.open(url, "_blank");
-            cp.then((okc) => {
-              if (okc) toast("Card image copied. Paste it in the chat and press Send.");
-              else { saveImg(); toast("Image saved. Attach it in the chat and press Send.", "e"); }
-            });
-          } else window.open(url, "_blank");
-          log("WhatsApp report opened for " + s.name);
-          save();
-          next();
-        };
-        $("#waskip").onclick = next;
       }
       // ---------- settings
       V.set = () => {
