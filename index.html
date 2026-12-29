@@ -2262,11 +2262,7 @@
           ["Time", "Subject", "Students", "Duration"],
           t.map((r) => [time(r), esc(r.subject), esc((sid ? [sid] : r.sids).map(sn).join(", ")), dur(r)]),
           "No classes today."
-        )}${
-          t.length
-            ? `<div class="bar" style="margin-top:10px"><button class="btn" onclick="rouRemind()">🔔 Add 30-min reminders to phone calendar</button></div><small style="color:var(--m)">Open the downloaded file and save it in your calendar. Delete a reminder from the calendar app.</small>`
-            : ""
-        }</div>
+        )}</div>
 <div class="card"><h3>Weekly timetable${who}</h3>${
           list.length
             ? tbl(
