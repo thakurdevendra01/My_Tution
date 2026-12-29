@@ -1012,6 +1012,109 @@
       .prt {
         display: none;
       }
+      .tm {
+        display: flex;
+        gap: 4px;
+      }
+      .tm select {
+        flex: 1;
+        min-width: 0;
+      }
+      .rx .tw table,
+      .cmp {
+        width: 100%;
+        border-collapse: collapse;
+        border: 1px solid #94a3b8;
+      }
+      .rx .tw th,
+      .rx .tw td {
+        border: 1px solid #cbd5e1;
+        text-align: center;
+        padding: 9px 8px;
+      }
+      .rx .tw th {
+        background: #1e40af;
+        color: #fff;
+      }
+      .rx .tw tr:nth-child(odd) td {
+        background: #f8fafc;
+      }
+      .rx .rt td:nth-child(2) {
+        text-align: left;
+        font-weight: 600;
+      }
+      .rx .rt tr:last-child td {
+        background: #dbeafe;
+        border-top: 2px solid #1e40af;
+      }
+      .pinfo {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 8px 24px;
+        margin-bottom: 14px;
+      }
+      .sinfo {
+        display: grid;
+        grid-template-columns: max-content auto;
+        gap: 5px 12px;
+        margin: 0;
+        min-width: 0;
+      }
+      @media (max-width: 560px) {
+        .pinfo {
+          flex-direction: column;
+        }
+      }
+      .sinfo.pr {
+        margin: 48px 0 0 auto; /* sits below the PASSED / PAID stamp */
+        flex: none;
+      }
+      @media (max-width: 560px) {
+        .sinfo.pr {
+          margin: 0;
+        }
+      }
+      .sinfo.pr dd:last-child {
+        white-space: nowrap;
+      }
+      .sinfo dt {
+        color: #64748b;
+      }
+      .sinfo dt::after {
+        content: " :";
+      }
+      .sinfo dd {
+        margin: 0;
+        font-weight: 700;
+        overflow-wrap: anywhere;
+      }
+      .cmp th,
+      .cmp td {
+        border: 1px solid var(--b);
+        text-align: center;
+      }
+      .cmp th {
+        background: rgba(37, 99, 235, 0.1);
+        color: var(--t);
+      }
+      .cmp td:first-child {
+        text-align: left;
+        font-weight: 600;
+      }
+      .cmp .nw {
+        background: rgba(37, 99, 235, 0.05);
+      }
+      .cmp small {
+        display: block;
+        color: var(--m);
+        font-weight: 400;
+        text-transform: none;
+      }
+      .sum {
+        font-size: 16px;
+        margin: 0 0 12px;
+      }
       @media (max-width: 800px) {
         .rf {
           flex-wrap: nowrap;
@@ -1052,6 +1155,11 @@
         }
       }
       @media print {
+        .rx,
+        .cmp {
+          -webkit-print-color-adjust: exact;
+          print-color-adjust: exact;
+        }
         .prt {
           display: block !important;
           text-align: center;
@@ -1090,7 +1198,16 @@
           display: none !important;
         }
       }
-    </style>
+    
+      /* Print / Save as PDF: student details left, parent details right, even from a phone */
+      @page { size: A4; margin: 10mm; }
+      @media print {
+        .rx .pinfo { flex-direction: row; justify-content: space-between; gap: 8px 16px; }
+        .rx .pinfo .sinfo { flex: 1 1 0; min-width: 0; grid-template-columns: max-content minmax(0, 1fr); align-content: start; }
+        .rx .pinfo .sinfo.pr { margin: 48px 0 0; flex: 0 1 auto; max-width: 55%; }
+        .rx .pinfo .sinfo.pr dd:last-child { white-space: nowrap; }
+      }
+</style>
   </head>
   <body>
     <div id="ts"></div>
@@ -1604,6 +1721,7 @@
               i = `<textarea name="${f.k}" rows="2">${esc(x)}</textarea>`;
             else if (f.t == "date" || f.t == "month")
               i = bsH(x, f.t == "date" ? "d" : "m", "", f.k);
+            else if (f.t == "time12") i = tmH(x || "17:00", f.k);
             else if (f.t == "file") i = phF(f.k, x);
             else if (f.t == "checks")
               i = `<div class="chk">${
@@ -1656,6 +1774,33 @@
           if (!pend) fin();
         };
       }
+      // ---------- 12-hour time helpers (stored as HH:MM, shown as AM/PM)
+      const t12 = (t) => {
+        const [h, m] = String(t || "").split(":");
+        return m === undefined
+          ? String(t || "–")
+          : `${h % 12 || 12}:${m} ${+h < 12 ? "AM" : "PM"}`;
+      };
+      function tmH(v, name) {
+        const [H, M] = String(v).split(":"),
+          op = (a, c) =>
+            a.map((x) => `<option ${x == c ? "selected" : ""}>${x}</option>`).join(""),
+          mins = [...new Set([...Array.from({ length: 12 }, (_, i) => String(i * 5).padStart(2, "0")), M])].sort();
+        return `<div class="tm"><select data-t="h" aria-label="Hour">${op(
+          Array.from({ length: 12 }, (_, i) => i + 1),
+          H % 12 || 12
+        )}</select><select data-t="m" aria-label="Minute">${op(mins, M)}</select><select data-t="a" aria-label="AM or PM">${op(
+          ["AM", "PM"],
+          +H < 12 ? "AM" : "PM"
+        )}</select><input type="hidden" name="${name}" value="${esc(v)}"></div>`;
+      }
+      document.addEventListener("change", (e) => {
+        const b = e.target.closest && e.target.closest(".tm");
+        if (!b) return;
+        const g = (k) => b.querySelector("[data-t=" + k + "]").value;
+        b.querySelector("input").value =
+          String((+g("h") % 12) + (g("a") == "PM" ? 12 : 0)).padStart(2, "0") + ":" + g("m");
+      });
       // ---------- navigation
       const NAV = [
         ["dash", "Dashboard", "🏠"],
@@ -1672,14 +1817,33 @@
         ["wa", "Send Progress Report", "💬"],
         ["set", "Settings", "⚙️"],
       ];
-      let page = "dash",
+      // Back button: any tab -> Dashboard, Back again -> leave the page
+      let page = (history.state && history.state.p) || "dash",
         Q = {};
       function go(p) {
-        page = p;
         $("#nav").classList.remove("open");
+        const inTab = history.state && history.state.p;
+        if (p == "dash" && inTab) return history.back();
+        if (p != "dash")
+          try {
+            history[inTab ? "replaceState" : "pushState"]({ p }, "");
+          } catch (e) {
+            // sandboxed previews block history; tabs still work, only Back does not
+          }
+        page = p;
         render();
         scrollTo(0, 0);
       }
+      addEventListener("popstate", () => {
+        const cam = $("#cam");
+        if (cam) cam.querySelector("#cc").click();
+        closeIv();
+        closeM();
+        $("#nav").classList.remove("open");
+        page = (history.state && history.state.p) || "dash";
+        render();
+        scrollTo(0, 0);
+      });
       const tg = () => $("#nav").classList.toggle("open");
       function render() {
         document.documentElement.dataset.theme = db.set.theme;
@@ -1806,7 +1970,7 @@
           .join("")}</div></div>
 <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(280px,1fr))"><div class="card"><h3>Upcoming classes today</h3>${tbl(
           ["Time", "Subject", "Students"],
-          tc.map((r) => [r.start + "–" + r.end, esc(r.subject), r.sids.length]),
+          tc.map((r) => [t12(r.start) + " – " + t12(r.end), esc(r.subject), r.sids.length]),
           "No classes today."
         )}</div>
 <div class="card"><h3>Recent fee payments</h3>${tbl(
@@ -2079,37 +2243,47 @@
           : "–";
       };
       V.rou = () => {
-        const t = db.routine
-          .filter((r) => r.day == new Date().getDay())
-          .sort((a, b) => (a.start > b.start ? 1 : -1));
-        return `<h2>Class routine</h2><div class="bar"><button class="btn" onclick="rouForm()">+ Add class</button></div><div class="card"><h3>Today (${
-          DAYS[new Date().getDay()]
-        })</h3>${tbl(
+        const sid = stu(Q.rst) ? Q.rst : "",
+          list = db.routine.filter((r) => !sid || r.sids.includes(sid)),
+          dw = new Date().getDay(),
+          t = list
+            .filter((r) => r.day == dw)
+            .sort((a, b) => (a.start > b.start ? 1 : -1)),
+          who = sid ? " · " + esc(sn(sid)) : "",
+          time = (r) => t12(r.start) + " – " + t12(r.end);
+        return `<h2>Class routine</h2><div class="bar"><select aria-label="Filter by student" onchange="Q.rst=this.value;render()"><option value="">All students</option>${sopt()
+          .map(
+            (o) =>
+              `<option value="${o[0]}" ${sid == o[0] ? "selected" : ""}>${esc(o[1])}</option>`
+          )
+          .join("")}</select><span class="sp"></span><button class="btn" onclick="rouForm()">+ Add class</button></div><div class="card"><h3>Today (${
+          DAYS[dw]
+        })${who}</h3>${tbl(
           ["Time", "Subject", "Students", "Duration"],
-          t.map((r) => [
-            r.start + "–" + r.end,
-            esc(r.subject),
-            esc(r.sids.map(sn).join(", ")),
-            dur(r),
-          ]),
+          t.map((r) => [time(r), esc(r.subject), esc(r.sids.map(sn).join(", ")), dur(r)]),
           "No classes today."
         )}</div>
-<div class="card"><h3>Weekly timetable</h3>${
-          db.routine.length
+<div class="card"><h3>Weekly timetable${who}</h3>${
+          list.length
             ? tbl(
                 ["Day", "Time", "Subject", "Students", "Duration", ""],
-                [...db.routine]
+                [...list]
                   .sort((a, b) => a.day - b.day || (a.start > b.start ? 1 : -1))
                   .map((r) => [
                     DAYS[r.day],
-                    r.start + "–" + r.end,
+                    time(r),
                     esc(r.subject),
                     esc(r.sids.map(sn).join(", ")),
                     dur(r),
                     ab(`rouForm('${r.id}')`, `rouDel('${r.id}')`),
                   ])
               )
-            : empty("🕒", "No classes scheduled. Add your weekly schedule.")
+            : empty(
+                "🕒",
+                sid
+                  ? "No classes scheduled for this student."
+                  : "No classes scheduled. Add your weekly schedule."
+              )
         }</div>`;
       };
       function rouForm(id) {
@@ -2119,28 +2293,43 @@
           [
             selF("subject", "Subject", "sub", r && r.subject, 1),
             {
-              k: "day",
-              l: "Day",
-              t: "select",
-              o: DAYS.map((d, i) => [i, d]),
-              d: new Date().getDay(),
+              k: "days",
+              l: "Days (select one or more)",
+              t: "checks",
+              w: 1,
+              o: DAYS.map((d, i) => [String(i), d]),
+              d: [String(new Date().getDay())],
             },
-            { k: "start", l: "Start", t: "time", r: 1 },
-            { k: "end", l: "End", t: "time", r: 1 },
+            { k: "start", l: "Start", t: "time12", d: "17:00", r: 1 },
+            { k: "end", l: "End", t: "time12", d: "18:00", r: 1 },
             { k: "sids", l: "Students", t: "checks", o: sopt(act()), w: 1 },
           ],
-          r,
+          r && { ...r, days: [String(r.day)] },
           (o) => {
             if (!o.subject)
               return toast("Select a subject (add subjects in Class & Subjects)", "e");
+            if (!o.days.length) return toast("Select at least one day", "e");
             if (o.end <= o.start)
               return toast("End time must be after start time", "e");
-            o.day = +o.day;
-            if (r) Object.assign(r, o);
-            else {
-              o.id = uid();
-              db.routine.push(o);
+            const days = o.days.map(Number);
+            delete o.days;
+            // editing: this entry keeps its day if still ticked; extra days become new entries
+            if (r) {
+              const keep = days.includes(+r.day) ? +r.day : days[0];
+              Object.assign(r, o, { day: keep });
+              days.splice(days.indexOf(keep), 1);
             }
+            days.forEach((day) => {
+              const same = db.routine.find(
+                (x) =>
+                  x.day == day &&
+                  x.subject == o.subject &&
+                  x.start == o.start &&
+                  x.end == o.end
+              );
+              if (same) same.sids = [...new Set([...same.sids, ...o.sids])];
+              else db.routine.push({ ...o, sids: [...o.sids], id: uid(), day });
+            });
             log("Saved class " + o.subject);
             save();
             closeM();
@@ -2270,8 +2459,21 @@
             render();
           },
           (fm) => {
+            const el = (n) => fm.elements[n],
+              calc = () =>
+                (el("paid").value = Math.max(
+                  0,
+                  (+el("total").value || 0) - (+el("disc").value || 0)
+                ));
+            el("disc").oninput = calc;
+            el("total").oninput = () => {
+              if (+el("disc").value) calc();
+            };
             if (!f)
-              fm.sid.onchange = () => (fm.total.value = stu(fm.sid.value).fee);
+              el("sid").onchange = () => {
+                el("total").value = stu(el("sid").value).fee;
+                if (+el("disc").value) calc();
+              };
           }
         );
       }
@@ -2283,6 +2485,17 @@
           render();
         });
       }
+      // student details on the left, parent details on the right
+      const pinfo = (s) => {
+        const dl = (a, c) =>
+          `<dl class="sinfo ${c}">${a
+            .map((x) => `<dt>${x[0]}</dt><dd>${esc(x[1] || "–")}</dd>`)
+            .join("")}</dl>`;
+        return `<div class="pinfo">${dl(
+          [["Student ID", s.id], ["Name", s.name], ["Class", s.grade], ["School", s.school]],
+          ""
+        )}${dl([["Parent / Guardian", s.guardian], ["Parent phone", s.gphone]], "pr")}</div>`;
+      };
       function receipt(id) {
         const f = db.fees.find((x) => x.id == id),
           s = stu(f.sid) || {},
@@ -2304,13 +2517,9 @@
             f.rno
           }</small></div></div>
 <div class="st" style="color:${col};border-color:${col}">${stt.toUpperCase()}</div>
-<div class="bd"><div class="mt"><div><small>Received from</small><b>${esc(
-            s.name
-          )}</b><br>ID: ${esc(s.id)} · ${esc(s.grade)}${
-            s.guardian ? "<br>Guardian: " + esc(s.guardian) : ""
-          }</div><div style="text-align:right"><small>Payment date</small><b>${fd(
+<div class="bd">${pinfo(s)}<div class="mt"><div><small>Payment date</small><b>${fd(
             f.date
-          )}</b><br><small>Method</small><b>${esc(f.method)}</b></div></div>
+          )}</b></div><div style="text-align:right"><small>Method</small><b>${esc(f.method)}</b></div></div>
 <table><tr><th>Description</th><th class="n">Amount</th></tr><tr><td>Tuition fee – ${fd(
             f.month
           )}</td><td class="n">${R(
@@ -2699,66 +2908,12 @@
               : "Needs serious attention and extra practice.",
           rs = (r) =>
             `<b style="color:${r == "Pass" ? "#16a34a" : "#dc2626"}">${r}</b>`,
-          subs = [
-            ...new Set(
-              ex.filter((e) => PT.includes(tm(e))).map((e) => e.subject)
-            ),
-          ].sort(),
-          cell = (T, sb) => {
-            const g = ex.filter((e) => tm(e) == T && e.subject == sb);
-            if (!g.length) return "–";
-            const m = sm(g);
-            return `<span style="color:${m.ok ? "inherit" : "#dc2626"}">${
-              m.ob
-            }/${m.tt} <small>(${m.p.toFixed(1)}%)</small></span>`;
-          },
-          t1 = PT.length
-            ? tbl(
-                ["Subject", ...PT, "Average %"],
-                subs
-                  .map((sb) => {
-                    const ps = PT.map((T) =>
-                      ex.filter((e) => tm(e) == T && e.subject == sb)
-                    )
-                      .filter((g) => g.length)
-                      .map((g) => sm(g).p);
-                    return [
-                      esc(sb),
-                      ...PT.map((T) => cell(T, sb)),
-                      "<b>" +
-                        (ps.reduce((a, b) => a + b, 0) / ps.length).toFixed(1) +
-                        "%</b>",
-                    ];
-                  })
-                  .concat([
-                    [
-                      "<b>TOTAL</b>",
-                      ...PT.map(
-                        (T) =>
-                          `<b>${tp[T].ob}/${tp[T].tt} (${tp[T].p.toFixed(
-                            1
-                          )}%)</b>`
-                      ),
-                      "",
-                    ],
-                  ])
-              )
-            : `<p style="color:#64748b;margin:0">No First / Mid / Second term records.</p>`,
-          t2 = F.length
-            ? tbl(
-                [
-                  "#",
-                  "Subject",
-                  "Exam",
-                  "Date",
-                  "Full",
-                  "Pass",
-                  "Obtained",
-                  "%",
-                  "Grade",
-                  "Result",
-                ],
-                F.map((e, i) => {
+          termTbl = (list) => {
+            const m = sm(list);
+            return tbl(
+              ["#", "Subject", "Exam", "Date", "Full", "Pass", "Obtained", "%", "Grade", "Result"],
+              list
+                .map((e, i) => {
                   const o = e.marks[s.id],
                     p = pcn(e, s.id);
                   return [
@@ -2773,22 +2928,40 @@
                     gr(p),
                     rs(o >= e.pass ? "Pass" : "Fail"),
                   ];
-                }).concat([
+                })
+                .concat([
                   [
                     "",
                     "<b>TOTAL</b>",
                     "",
                     "",
-                    "<b>" + sf.tt + "</b>",
+                    "<b>" + m.tt + "</b>",
                     "",
-                    "<b>" + sf.ob + "</b>",
-                    "<b>" + sf.p.toFixed(1) + "%</b>",
-                    "<b>" + gr(sf.p) + "</b>",
-                    rs(sf.ok ? "Pass" : "Fail"),
+                    "<b>" + m.ob + "</b>",
+                    "<b>" + m.p.toFixed(1) + "%</b>",
+                    "<b>" + gr(m.p) + "</b>",
+                    rs(m.ok ? "Pass" : "Fail"),
                   ],
                 ])
-              )
-            : `<p style="color:#64748b;margin:0">No Final Term records yet.</p>`;
+            );
+          },
+          section = (title, html) =>
+            `<h3 class="th2">${esc(title)}</h3><div class="rt">${html}</div>`,
+          none = (t) => `<p style="color:#64748b;margin:0">${t}</p>`,
+          terms =
+            (PT.length
+              ? PT.map((T) =>
+                  section(
+                    T,
+                    termTbl(
+                      ex
+                        .filter((e) => tm(e) == T)
+                        .sort((a, b) => a.subject.localeCompare(b.subject))
+                    )
+                  )
+                ).join("")
+              : section("Previous Terms", none("No First / Mid / Second term records."))) +
+            section("Final Term", F.length ? termTbl(F) : none("No Final Term records yet."));
         return `<div class="rx rcd"><div class="hd"><div style="display:flex;gap:12px;align-items:center">${
           t.photo ? `<img src="${t.photo}" alt="">` : '<div class="lg">🎓</div>'
         }<div><h2>${esc(t.center || "Tuition Center")}</h2><small>${esc(
@@ -2805,16 +2978,8 @@ ${
       }</div>`
     : ""
 }
-<div class="bd"><div class="mt"><div><small>Student</small><b style="font-size:16px">${esc(
-          s.name
-        )}</b><br>ID: ${esc(s.id)} · Class: ${esc(s.grade)}${
-          s.school ? "<br>School: " + esc(s.school) : ""
-        }</div><div style="text-align:right"><small>Parent / Guardian</small><b>${esc(
-          s.guardian || "–"
-        )}</b>${s.gphone ? "<br>" + esc(s.gphone) : ""}</div></div>
-<h3 class="th2">Previous Terms (${
-          PT.length ? PT.join(" · ") : "First / Mid / Second"
-        })</h3>${t1}<h3 class="th2">Final Term</h3>${t2}
+<div class="bd">${pinfo(s)}
+${terms}
 <div style="height:14px"></div>${mini([
           ...PT.map((T) => [T, tp[T].p.toFixed(1) + "%"]),
           ["Final Term", sf.p !== null ? sf.p.toFixed(1) + "%" : "–"],
@@ -2832,6 +2997,12 @@ ${
 <div class="sg"><div>Parent / Guardian</div><div>Teacher signature${
           t.name ? "<br><small>" + esc(t.name) + "</small>" : ""
         }</div></div></div><div class="ft">Computer-generated report card</div></div>`;
+      }
+      function openCard(sid) {
+        Q.rv = "k";
+        Q.rcs = sid;
+        render();
+        scrollTo(0, 0);
       }
       function resCards() {
         const l = db.exams
@@ -2871,6 +3042,7 @@ ${
                 gr(pcn(e, x)),
                 tag(e.marks[x] >= e.pass ? "Pass" : "Fail"),
                 dl(pp, " pts"),
+                `<button class="btn s g noprint" onclick="openCard('${x}')">Result card</button>`,
               ];
             });
           return `<div class="card rcard"><div class="rh"><div><h3>${esc(
@@ -2905,6 +3077,7 @@ ${mini([
               "Grade",
               "Result",
               pv ? "Change" : "Change (no earlier exam)",
+              "",
             ],
             rows
           )}</div>`;
@@ -2943,55 +3116,60 @@ ${mini([
             ).join("");
         const A = exStats(a),
           B = exStats(b),
-          ids = [...new Set([...A.k, ...B.k])],
-          ch = ids.map((x) =>
-            a.marks[x] !== undefined && b.marks[x] !== undefined
-              ? pcn(b, x) - pcn(a, x)
-              : null
-          ),
-          n = (t) =>
-            ch.filter(
-              (c) =>
-                c !== null &&
-                (t > 0 ? c >= 0.05 : t < 0 ? c <= -0.05 : Math.abs(c) < 0.05)
-            ).length;
-        const rows = ids.map((x, i) => [
-          esc(sn(x)),
-          a.marks[x] !== undefined ? pcn(a, x).toFixed(1) + "%" : "–",
-          b.marks[x] !== undefined ? pcn(b, x).toFixed(1) + "%" : "–",
-          `<div class="pb"><i style="width:${
-            a.marks[x] !== undefined ? pcn(a, x) : 0
-          }%;opacity:.5"></i></div><div class="pb" style="margin-top:3px"><i style="width:${
-            b.marks[x] !== undefined ? pcn(b, x) : 0
-          }%"></i></div>`,
-          dl(ch[i], " pts"),
-          ch[i] === null
-            ? "–"
-            : ch[i] >= 0.05
-            ? "Improved"
-            : ch[i] <= -0.05
-            ? "Declined"
-            : "Same",
-        ]);
-        return `<div class="card"><div class="fg"><div><label>Previous result (A)</label><select onchange="Q.ca=this.value;render()">${o(
+          has = (e, x) => e.marks[x] !== undefined,
+          list = [...new Set([...A.k, ...B.k])]
+            .map((x) => ({
+              x,
+              d: has(a, x) && has(b, x) ? pcn(b, x) - pcn(a, x) : null,
+            }))
+            .sort((p, q) => (q.d ?? -999) - (p.d ?? -999)),
+          up = list.filter((r) => r.d !== null && r.d >= 0.05).length,
+          down = list.filter((r) => r.d !== null && r.d <= -0.05).length,
+          same = list.filter((r) => r.d !== null && Math.abs(r.d) < 0.05).length,
+          cell = (e, x, c) =>
+            has(e, x)
+              ? `<td class="${c}">${e.marks[x]}/${e.total}</td><td class="${c}"><b>${pcn(e, x).toFixed(
+                  1
+                )}%</b></td><td class="${c}">${gr(pcn(e, x))}</td>`
+              : `<td class="${c}" colspan="3">No marks</td>`,
+          verdict = (d) =>
+            d === null
+              ? '<span class="tag">Cannot compare</span>'
+              : d >= 0.05
+              ? `<span class="tag ok">▲ Improved by ${d.toFixed(1)}%</span>`
+              : d <= -0.05
+              ? `<span class="tag no">▼ Dropped by ${Math.abs(d).toFixed(1)}%</span>`
+              : '<span class="tag wn">● Same</span>',
+          head = (e, l, c) =>
+            `<th class="${c}" colspan="3">${l}<small>${esc(e.name)} · ${esc(e.subject)} · ${fd(
+              e.date
+            )}</small></th>`,
+          sub = (c) => `<th class="${c}">Marks</th><th class="${c}">%</th><th class="${c}">Grade</th>`;
+        return `<div class="card noprint"><div class="fg"><div><label>Old exam</label><select onchange="Q.ca=this.value;render()">${o(
           a.id
-        )}</select></div><div><label>Current result (B)</label><select onchange="Q.cb=this.value;render()">${o(
+        )}</select></div><div><label>New exam</label><select onchange="Q.cb=this.value;render()">${o(
           b.id
         )}</select></div></div></div>
-<div class="card rcard"><h3>${esc(a.name)} → ${esc(b.name)}</h3>${mini([
-          ["Average A", A.avg.toFixed(1) + "%"],
-          ["Average B", B.avg.toFixed(1) + "%", dl(B.avg - A.avg, " pts")],
-          ["Pass rate A", A.rate.toFixed(0) + "%"],
-          ["Pass rate B", B.rate.toFixed(0) + "%", dl(B.rate - A.rate, "%")],
-          ["Improved", n(1)],
-          ["Declined", n(-1)],
-          ["Same", n(0)],
-        ])}
-${tbl(
-  ["Student", "A %", "B %", "A (light) vs B", "Change", "Trend"],
-  rows,
-  "No marks to compare."
-)}</div>`;
+<div class="card rcard"><p class="sum"><b style="color:var(--ok)">${up} improved</b> · <b style="color:var(--no)">${down} dropped</b> · <b>${same} same</b><br>Class average: ${A.avg.toFixed(
+          1
+        )}% → <b>${B.avg.toFixed(1)}%</b> &nbsp;|&nbsp; Pass rate: ${A.rate.toFixed(0)}% → <b>${B.rate.toFixed(0)}%</b></p>${
+          list.length
+            ? `<div class="tw"><table class="cmp"><tr><th rowspan="2">Student</th>${head(
+                a,
+                "Old exam",
+                ""
+              )}${head(b, "New exam", "nw")}<th rowspan="2">Result</th></tr><tr>${sub("")}${sub(
+                "nw"
+              )}</tr>${list
+                .map(
+                  (r) =>
+                    `<tr><td>${esc(sn(r.x))}</td>${cell(a, r.x, "")}${cell(b, r.x, "nw")}<td>${verdict(
+                      r.d
+                    )}</td></tr>`
+                )
+                .join("")}</table></div>`
+            : empty("📭", "No marks to compare.")
+        }</div>`;
       }
       // ---------- homework
       const hws = (h, id) => {
@@ -3777,7 +3955,7 @@ ${tbl(
         }>light</option><option ${
           s.theme == "dark" ? "selected" : ""
         }>dark</option></select></div></div><div class="bar" style="margin-top:14px"><button class="btn">Save settings</button></div></form></div>
-<div class="card"><h3>Data</h3><div class="bar"><button class="btn" onclick="expX()">Export all data (Excel)</button><label class="btn g" style="cursor:pointer">Import data (Excel)<input type="file" accept=".xlsx,.xls,.json" hidden onchange="impJ(this.files[0]);this.value=''"></label><button class="btn r" onclick="clr()">Clear all data</button></div></div>`;
+<div class="card"><h3>Data</h3><div class="bar"><button class="btn" onclick="expX()">Export all data (Excel)</button><button class="btn" onclick="saveToday()">💾 Save today's data (same file)</button><button class="btn g" onclick="changeDaily()">Change daily file</button><label class="btn g" style="cursor:pointer">Import data (Excel)<input type="file" accept=".xlsx,.xls,.json" hidden onchange="impJ(this.files[0]);this.value=''"></label><button class="btn r" onclick="clr()">Clear all data</button></div></div>`;
       };
       P.set = () => {
         $("#sf").onsubmit = (e) => {
@@ -3810,11 +3988,7 @@ ${tbl(
         a.click();
         toast("Backup downloaded");
       }
-      function expX() {
-        if (!window.XLSX) {
-          toast("Excel library could not load (check internet). Saved a JSON backup instead.", "e");
-          return expJ();
-        }
+      function buildWB() {
         const wb = XLSX.utils.book_new(),
           set = db.set,
           A = (n, h, rows) => {
@@ -3884,12 +4058,191 @@ ${tbl(
           ["Key", "Value"],
           [["name", set.name], ["center", set.center], ["phone", set.phone], ["addr", set.addr], ["theme", set.theme], ["cc", set.cc], ["receiptCounter", db.rc]]
         );
+        return wb;
+      }
+      function expX() {
+        if (!window.XLSX) {
+          toast("Excel library could not load (check internet). Saved a JSON backup instead.", "e");
+          return expJ();
+        }
+        const wb = buildWB();
         try {
           XLSX.writeFile(wb, "tuition-data-" + today() + ".xlsx");
           toast("Excel file downloaded");
         } catch (e) {
           toast("Could not create the Excel file", "e");
         }
+      }
+      // ---------- "Save today's data": one Excel file that is updated in place
+      const DAILY = "tuition-daily.xlsx",
+        LOGH = ["Date", "Type", "Student", "Details", "Amount"];
+      function todayRows(d) {
+        const SN = { P: "Present", A: "Absent", L: "Leave" },
+          rows = [];
+        db.att
+          .filter((a) => a.date == d)
+          .forEach((a) => rows.push([d, "Attendance", sn(a.sid), SN[a.st] || a.st, ""]));
+        db.fees
+          .filter((f) => f.date == d && f.paid > 0)
+          .forEach((f) => rows.push([d, "Fee", sn(f.sid), f.rno + " · " + fd(f.month) + " · " + f.method, f.paid]));
+        db.inc
+          .filter((x) => x.date == d)
+          .forEach((x) => rows.push([d, "Income", "", [x.type, x.desc].filter(Boolean).join(" · "), x.amt]));
+        db.exp
+          .filter((x) => x.date == d)
+          .forEach((x) => rows.push([d, "Expense", "", [x.cat, x.desc].filter(Boolean).join(" · "), x.amt]));
+        db.exams
+          .filter((e) => e.date == d)
+          .forEach((e) =>
+            Object.keys(e.marks).forEach((id) =>
+              rows.push([d, "Exam", sn(id), e.subject + " (" + tm(e) + ") " + e.marks[id] + "/" + e.total, ""])
+            )
+          );
+        db.hw
+          .filter((h) => h.date == d)
+          .forEach((h) => h.sids.forEach((id) => rows.push([d, "Homework", sn(id), h.subject + ": " + h.title, ""])));
+        return rows.length ? rows : [[d, "No entries", "", "", ""]];
+      }
+      // full current data + a "Daily Log" sheet that keeps earlier days
+      function dailyWB(old) {
+        const wb = buildWB(),
+          d = today();
+        let prev = [];
+        if (old && old.Sheets["Daily Log"])
+          prev = XLSX.utils
+            .sheet_to_json(old.Sheets["Daily Log"], { header: 1, defval: "" })
+            .slice(1)
+            .filter((r) => r[0] && r[0] != d);
+        const ws = XLSX.utils.aoa_to_sheet([LOGH, ...prev, ...todayRows(d)]);
+        ws["!cols"] = [12, 12, 22, 40, 10].map((wch) => ({ wch }));
+        XLSX.utils.book_append_sheet(wb, ws, "Daily Log");
+        if (old)
+          old.SheetNames.filter((n) => !wb.SheetNames.includes(n)).forEach((n) =>
+            XLSX.utils.book_append_sheet(wb, old.Sheets[n], n)
+          );
+        return wb;
+      }
+      // remembers which file was chosen (IndexedDB can store file handles)
+      function idb(mode, fn) {
+        return new Promise((ok, no) => {
+          const q = indexedDB.open("ttm-files", 1);
+          q.onupgradeneeded = () => q.result.createObjectStore("h");
+          q.onerror = () => no(q.error);
+          q.onsuccess = () => {
+            let tx, r;
+            try {
+              tx = q.result.transaction("h", mode);
+              r = fn(tx.objectStore("h"));
+            } catch (e) {
+              q.result.close();
+              return no(e);
+            }
+            tx.oncomplete = () => {
+              q.result.close();
+              ok(r.result);
+            };
+            tx.onerror = () => no(tx.error);
+          };
+        });
+      }
+      // true if the file holds more records than the app, so overwriting could lose data
+      function fileHasMore(old) {
+        const n = (s) => (old.Sheets[s] ? XLSX.utils.sheet_to_json(old.Sheets[s]).length : 0);
+        return (
+          n("Students") > db.students.length ||
+          n("Fees") > db.fees.length ||
+          n("Attendance") > db.att.length
+        );
+      }
+      async function saveToday() {
+        if (!window.XLSX)
+          return toast("Excel library could not load. Check your internet.", "e");
+        if (!window.showSaveFilePicker) return saveTodayManual();
+        try {
+          let h = null;
+          try {
+            h = await idb("readonly", (s) => s.get("daily"));
+          } catch (e) {}
+          if (h) {
+            const o = { mode: "readwrite" };
+            if (
+              (await h.queryPermission(o)) != "granted" &&
+              (await h.requestPermission(o)) != "granted"
+            )
+              return toast("Permission to write the file was not given", "e");
+          } else {
+            h = await showSaveFilePicker({
+              suggestedName: DAILY,
+              types: [
+                {
+                  description: "Excel file",
+                  accept: {
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": [".xlsx"],
+                  },
+                },
+              ],
+            });
+          }
+          let old = null;
+          try {
+            const file = await h.getFile();
+            if (file.size) old = XLSX.read(await file.arrayBuffer(), { type: "array" });
+          } catch (e) {
+            // deleted or moved file is simply created again; other errors must not overwrite
+            if (e.name != "NotFoundError") throw e;
+          }
+          const write = async () => {
+            try {
+              const w = await h.createWritable();
+              await w.write(XLSX.write(dailyWB(old), { bookType: "xlsx", type: "array" }));
+              await w.close();
+              try {
+                await idb("readwrite", (s) => s.put(h, "daily"));
+              } catch (e) {}
+              toast("Today's data saved to " + h.name);
+            } catch (e) {
+              toast("Could not save. Close the file in Excel and try again.", "e");
+            }
+          };
+          if (old && fileHasMore(old))
+            ask(
+              "The file has MORE records than this app. Saving will replace them with the app's data. Import the file first if the app's data was lost.",
+              write,
+              "Save anyway"
+            );
+          else await write();
+        } catch (e) {
+          if (e.name != "AbortError") toast("Could not open the file. Use 'Change daily file' and try again.", "e");
+        }
+      }
+      async function changeDaily() {
+        try {
+          await idb("readwrite", (s) => s.delete("daily"));
+        } catch (e) {}
+        saveToday();
+      }
+      // browsers without file access (iPhone, Firefox): choose the old file, get an updated copy
+      function saveTodayManual() {
+        modal(
+          "Save today's data",
+          `<p>This browser cannot write into an existing file. Choose your previous <b>${DAILY}</b> and an updated copy will download. First time? Create a new one.</p><div class="bar"><label class="btn" style="cursor:pointer">Choose previous file<input type="file" accept=".xlsx" hidden id="dp"></label><button class="btn g" id="dn">First time: create file</button></div>`
+        );
+        const out = (old) => {
+          XLSX.writeFile(dailyWB(old), DAILY);
+          closeM();
+          toast("Excel file downloaded");
+        };
+        $("#dn").onclick = () => out(null);
+        $("#dp").onchange = async (e) => {
+          try {
+            const old = XLSX.read(await e.target.files[0].arrayBuffer(), { type: "array" });
+            if (fileHasMore(old))
+              ask("The file has MORE records than this app. Create the copy anyway?", () => out(old), "Create");
+            else out(old);
+          } catch (err) {
+            toast("Invalid Excel file", "e");
+          }
+        };
       }
       function xl2db(wb) {
         if (!wb.Sheets.Students) throw 0;
