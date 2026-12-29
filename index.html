@@ -2260,9 +2260,13 @@
           DAYS[dw]
         })${who}</h3>${tbl(
           ["Time", "Subject", "Students", "Duration"],
-          t.map((r) => [time(r), esc(r.subject), esc(r.sids.map(sn).join(", ")), dur(r)]),
+          t.map((r) => [time(r), esc(r.subject), esc((sid ? [sid] : r.sids).map(sn).join(", ")), dur(r)]),
           "No classes today."
-        )}</div>
+        )}${
+          t.length
+            ? `<div class="bar" style="margin-top:10px"><button class="btn" onclick="rouRemind()">🔔 Add 30-min reminders to phone calendar</button></div><small style="color:var(--m)">Open the downloaded file and save it in your calendar. Delete a reminder from the calendar app.</small>`
+            : ""
+        }</div>
 <div class="card"><h3>Weekly timetable${who}</h3>${
           list.length
             ? tbl(
@@ -2273,7 +2277,7 @@
                     DAYS[r.day],
                     time(r),
                     esc(r.subject),
-                    esc(r.sids.map(sn).join(", ")),
+                    esc((sid ? [sid] : r.sids).map(sn).join(", ")),
                     dur(r),
                     ab(`rouForm('${r.id}')`, `rouDel('${r.id}')`),
                   ])
@@ -2286,6 +2290,51 @@
               )
         }</div>`;
       };
+      // today's classes as calendar events with an alert 30 minutes before
+      function rouRemind() {
+        const sid = stu(Q.rst) ? Q.rst : "",
+          now = new Date(),
+          p = (n) => String(n).padStart(2, "0"),
+          day = now.getFullYear() + p(now.getMonth() + 1) + p(now.getDate()),
+          at = (t) => day + "T" + t.replace(":", "") + "00",
+          txt = (v) => String(v).replace(/([\\;,])/g, "\\$1").replace(/\r?\n/g, "\\n"),
+          mins = now.getHours() * 60 + now.getMinutes(),
+          list = db.routine.filter((r) => {
+            const [h, m] = r.start.split(":").map(Number);
+            return r.day == now.getDay() && (!sid || r.sids.includes(sid)) && h * 60 + m - 30 > mins;
+          });
+        if (!list.length)
+          return toast("No class left today that starts more than 30 minutes from now", "e");
+        const stamp = now.toISOString().replace(/[-:]|\.\d+/g, "");
+        const ev = list.map((r) =>
+          [
+            "BEGIN:VEVENT",
+            "UID:" + r.id + "-" + day + "@tuition",
+            "DTSTAMP:" + stamp,
+            "DTSTART:" + at(r.start),
+            "DTEND:" + at(r.end),
+            "SUMMARY:" + txt(r.subject + " class"),
+            "DESCRIPTION:" + txt((sid ? [sid] : r.sids).map(sn).join(", ")),
+            "BEGIN:VALARM",
+            "TRIGGER:-PT30M",
+            "ACTION:DISPLAY",
+            "DESCRIPTION:" + txt(r.subject + " class in 30 minutes"),
+            "END:VALARM",
+            "END:VEVENT",
+          ].join("\r\n")
+        );
+        const u = URL.createObjectURL(
+            new Blob([["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Tuition//Routine//EN", ...ev, "END:VCALENDAR"].join("\r\n")], { type: "text/calendar" })
+          ),
+          a = document.createElement("a");
+        a.href = u;
+        a.download = "class-reminders-" + day + ".ics";
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(u), 1000);
+        toast("Open the file to save " + list.length + " reminder(s)");
+      }
       function rouForm(id) {
         const r = db.routine.find((x) => x.id == id);
         form(
